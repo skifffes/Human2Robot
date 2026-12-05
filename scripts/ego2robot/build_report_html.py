@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Build a small self-contained HTML preview page for the Phase-2 results.
+
+Only relative links and a handful of light assets (a few videos < 1 MB, a few
+PNGs) are used, so the page can be copied to the Windows workstation and opened
+locally — no server needed, nothing uploaded anywhere.
+
+Usage
+-----
+    python scripts/ego2robot/build_report_html.py
+"""
+from __future__ import annotations
+
+import html
+import json
+import os
+import shutil
+import sys
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(PROJECT_ROOT, "outputs", "ego2robot")
+REPORT = os.path.join(OUT, "report")
+MEDIA = os.path.join(REPORT, "media")
+SLOT = os.path.join(OUT, "rgb_only", "15_libero_object_task02_demo_34")
+ENVCHK = os.path.join(OUT, "env_check")
+RGB_ONLY = os.path.join(OUT, "rgb_only")
+
+EPISODES = [
+    ("15", "libero_object/task02/demo_34", "基础抓放"),
+    ("12", "libero_object/task01/demo_17", "大相机运动"),
+    ("13", "libero_object/task02/demo_23", "强遮挡"),
+    ("14", "libero_object/task00/demo_08", "手部频繁出画"),
+    ("10", "libero_goal/task00/demo_11", "左手及抽屉操作"),
+]
+
+MEDIA_FILES = [
+    (os.path.join(SLOT, "episode.mp4"), "input_25fps.mp4", "模型实际输入视频（25 fps 派生，未改动原始 mp4）"),
+    (os.path.join(SLOT, "viz", "rgb_vs_depth.mp4"), "rgb_vs_depth.mp4", "左：输入 RGB　右：DA3 深度（近=亮）"),
+    (os.path.join(SLOT, "viz", "depth_contact_sheet.jpg"), "depth_contact_sheet.jpg", "深度图抽样（5 帧）"),
+    (os.path.join(SLOT, "viz", "camera_trajectory.png"), "camera_trajectory.png", "DA3 恢复的相机轨迹（相对尺度）"),
+    (os.path.join(ENVCHK, "robot_render", "Panda_rgb.png"), "panda_rgb.png", "MuJoCo 无头渲染：Panda（RGB）"),
+    (os.path.join(ENVCHK, "robot_render", "Panda_mask.png"), "panda_mask.png", "MuJoCo 无头渲染：Panda（mask）"),
+    (os.path.join(ENVCHK, "robot_render", "Panda_depth.png"), "panda_depth.png", "MuJoCo 无头渲染：Panda（depth）"),
+]
+
+
+def jload(p, default=None):
+    try:
+        with open(p) as f:
+            return json.load(f)
+    except Exception:
+        return default if default is not None else {}
+
+
+def main() -> int:
+    os.makedirs(MEDIA, exist_ok=True)
+    copied = {}
+    for src, name, caption in MEDIA_FILES:
+        if os.path.exists(src):
+            dst = os.path.join(MEDIA, name)
+            shutil.copy2(src, dst)
+            copied[name] = (os.path.relpath(dst, REPORT).replace(os.sep, "/"), caption)
+
+    env = jload(os.path.join(ENVCHK, "verify_env.json"))
+    dp = jload(os.path.join(SLOT, "viz", "depth_pose.json"))
+    wstatus = jload(os.path.join(PROJECT_ROOT, "checkpoints", "ego2robot", "weights_status.json"))
+    meta = jload(os.path.join(SLOT, "meta.json"))
+
+    def media_block(name, tag_instead_of_video=False):
+        if name not in copied:
+            return '<p class="missing">（未生成）</p>'
+        rel, cap = copied[name]
+        if name.endswith(".mp4"):
+            inner = f'<video src="{rel}" controls loop muted playsinline></video>'
+        else:
+            inner = f'<a href="{rel}" target="_blank"><img src="{rel}" /></a>'
+        return f'<figure>{inner}<figcaption>{html.escape(cap)}</figcaption></figure>'
+
+    # ---- environment table ----
+    env_rows = []
+    for k, v in (env.get("results") or {}).items():
+        ok = "✅" if v.get("ok") else "❌"
+        detail = html.escape(json.dumps({kk: vv for kk, vv in v.items()
+                                         if kk not in ("ok", "traceback", "error")}, ensure_ascii=False))[:300]
+        env_rows.append(f"<tr><td>{ok}</td><td><code>{html.escape(k)}</code></td><td>{v.get('seconds')}</td>"
+                        f"<td class='mono'>{detail}</td></tr>")
+
+    # ---- weights table ----
+    w_rows = []
+    for m in (wstatus.get("models") or []):
+        st = m.get("status", "")
+        cls = "ok" if st == "downloaded" else "bad"
+        w_rows.append(
+            f"<tr class='{cls}'><td>{html.escape(m.get('name',''))}</td>"
+            f"<td class='mono'>{html.escape(m.get('used_by',''))}</td>"
+            f"<td class='mono'>{html.escape(str(m.get('official_source','')))}</td>"
+            f"<td>{html.escape(str(m.get('availability','')))}</td>"
+            f"<td>{html.escape(st)}</td></tr>")
+
+    # ---- five-episode table (only the stages that actually ran) ----
+    ep_rows = []
+    for slot, eid, note in EPISODES:
+        slug = f"{slot}_{eid.replace('/', '_')}"
+        d = os.path.join(RGB_ONLY, slug)
+        dj = jload(os.path.join(d, "viz", "depth_pose.json"), None)
+        m = jload(os.path.join(d, "model_input.json"), {})
+        if dj:
+            intr = (dj.get("intrinsics") or {}).get("left", {})
+            ok = "✅ depth_pose"
+            ep_rows.append(
+                f"<tr><td>{slot}</td><td class='mono'>{html.escape(eid)}</td><td>{html.escape(note)}</td>"
+                f"<td>{m.get('num_frames','?')}</td>"
+                f"<td>{dj.get('num_depth_frames','?')}</td>"
+                f"<td>{dj.get('depth_min',0):.3f} – {dj.get('depth_max',0):.3f}</td>"
+                f"<td>{dj.get('camera_rotation_total_deg',0):.1f}°</td>"
+                f"<td>{dj.get('camera_translation_total_m',0):.4f}</td>"
+                f"<td>{intr.get('focal',0):.1f}</td><td>{ok}</td></tr>")
+        else:
+            ep_rows.append(
+                f"<tr class='bad'><td>{slot}</td><td class='mono'>{html.escape(eid)}</td><td>{html.escape(note)}</td>"
+                f"<td>{m.get('num_frames','?')}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td>"
+                f"<td>❌ 未处理</td></tr>")
+
+    # ---- per-episode rgb-vs-depth videos ----
+    ep_media = []
+    for slot, eid, note in EPISODES:
+        slug = f"{slot}_{eid.replace('/', '_')}"
+        src = os.path.join(RGB_ONLY, slug, "viz", "rgb_vs_depth.mp4")
+        if os.path.exists(src):
+            name = f"ep{slot}_rgb_vs_depth.mp4"
+            dst = os.path.join(MEDIA, name)
+            shutil.copy2(src, dst)
+            rel = os.path.relpath(dst, REPORT).replace(os.sep, "/")
+            ep_media.append(
+                f'<figure><video src="{rel}" controls loop muted playsinline></video>'
+                f'<figcaption>slot {slot} · {html.escape(eid)} · {html.escape(note)}</figcaption></figure>')
+            copied[name] = (rel, f"slot {slot}")
+
+    # ---- metric vs relative depth comparison ----
+    metric = jload(os.path.join(ENVCHK, "da3_metric_compare.json"), {})
+    metric_rows = ""
+    for name, v in (metric.get("models") or {}).items():
+        if "error" in v:
+            metric_rows += (f"<tr class='bad'><td class='mono'>{html.escape(name)}</td>"
+                            f"<td colspan='5'>{html.escape(v['error'][:160])}</td></tr>")
+            continue
+        p2p98 = v.get("p2_p98") or ["?", "?"]
+        med = v.get("median_all", v.get("median", "?"))
+        med_txt = med if isinstance(med, str) else round(float(med), 3)
+        focal = v.get("focal")
+        hfov = v.get("hfov")
+        metric_rows += (
+            f"<tr><td class='mono'>{html.escape(name)}</td>"
+            f"<td>{med_txt}</td>"
+            f"<td>{p2p98[0]} – {p2p98[1]}</td>"
+            f"<td>{v.get('is_metric', '?')}</td>"
+            f"<td>{focal if focal is not None else '<b>null</b>'}</td>"
+            f"<td>{hfov if hfov is not None else '<b>null</b>'}</td></tr>")
+
+    page = f"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>Phase 2 — Ego2Robot on LIBERO-Ego</title>
+<style>
+ body{{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin:0;background:#0f1115;color:#e6e6e6}}
+ header{{padding:24px 32px;background:#161a21;border-bottom:1px solid #262c36}}
+ h1{{margin:0 0 6px;font-size:22px}} h2{{margin:34px 0 12px;font-size:17px;color:#9fd0ff}}
+ main{{padding:8px 32px 60px;max-width:1280px}}
+ .sub{{color:#8b93a1;font-size:13px}}
+ .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px}}
+ figure{{margin:0;background:#161a21;border:1px solid #262c36;border-radius:10px;padding:10px}}
+ figure img,figure video{{width:100%;border-radius:6px;display:block;background:#000}}
+ figcaption{{font-size:12px;color:#8b93a1;margin-top:8px;line-height:1.5}}
+ table{{border-collapse:collapse;width:100%;font-size:12.5px}}
+ th,td{{border-bottom:1px solid #262c36;padding:7px 9px;text-align:left;vertical-align:top}}
+ th{{color:#9fd0ff;font-weight:600}} .mono{{font-family:ui-monospace,Consolas,monospace;color:#b9c2d0;word-break:break-all}}
+ tr.ok td{{color:#bfe6bf}} tr.bad td{{color:#f0b9b9}}
+ .missing{{color:#f0b9b9;font-size:13px}}
+ .flag{{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;margin-right:6px}}
+ .ok2{{background:#1d3b22;color:#9ee6a5;border:1px solid #2c5c35}}
+ .bad2{{background:#3b1d1d;color:#f0b9b9;border:1px solid #5c2c2c}}
+ code{{background:#0b0d10;padding:1px 5px;border-radius:4px}}
+</style></head><body>
+<header>
+ <h1>Phase 2 — Ego2Robot baseline on LIBERO-Ego</h1>
+ <div class="sub">
+   episode <code>{html.escape(meta.get('episode_id','?'))}</code> ·
+   slot <code>{html.escape(str(meta.get('slot','?')))}</code> ·
+   instruction: “{html.escape((meta.get('instruction') or '').strip())}” ·
+   {meta.get('derived',{}).get('num_frames','?')} frames @ {meta.get('derived',{}).get('fps','?')} fps
+ </div>
+ <div class="sub" style="margin-top:8px">
+  <span class="flag ok2">环境 4/4 通过（真实前向 + EGL 渲染）</span>
+  <span class="flag bad2">arm_segmentation 阻塞：SAM 3 权重 gated(403)</span>
+  <span class="flag bad2">hand 阻塞：MANO 需注册授权</span>
+ </div>
+</header>
+<main>
+
+<h2>1. 逐模块结果（slot 15 · 简单抓放）</h2>
+<div class="grid">
+ {media_block('input_25fps.mp4')}
+ {media_block('rgb_vs_depth.mp4')}
+ {media_block('depth_contact_sheet.jpg')}
+ {media_block('camera_trajectory.png')}
+</div>
+
+<h2>2. 机器人渲染（MuJoCo 无头 EGL，官方 panda/scene.xml）</h2>
+<div class="grid">
+ {media_block('panda_rgb.png')}
+ {media_block('panda_mask.png')}
+ {media_block('panda_depth.png')}
+</div>
+
+<h2>3. 五条固定测试视频：已跑通的阶段（depth_pose）</h2>
+<table>
+<tr><th>slot</th><th>episode</th><th>测试重点</th><th>输入帧@25fps</th><th>深度帧</th><th>深度范围(相对)</th>
+<th>相机旋转</th><th>相机平移(相对)</th><th>focal(px)</th><th>状态</th></tr>
+{''.join(ep_rows)}
+</table>
+<div class="grid" style="margin-top:16px">
+ {''.join(ep_media)}
+</div>
+<p class="sub">"大相机运动"那条（slot 12）确实是 DA3 恢复出的最大平移/较大旋转，说明自动恢复的相机运动与题材一致 —— 这只是一个 sanity check，不是精度评估（没有真值位姿可对）。</p>
+
+<h2>4. 缺失环节（阻塞证据，非“未尝试”）</h2>
+<div class="grid">
+ <figure><div class="missing">手部擦除后的背景视频（hand_inpaint）<br>未生成：ProPainter 权重托管在 Google Drive，且其上游 arm_segmentation 不通</div></figure>
+ <figure><div class="missing">最终合成机器人视频（robot_inpaint）<br>未生成：需要 retargeting 轨迹 + 人手 mask，两者被上游阻塞</div></figure>
+</div>
+
+<h2>5. 环境自检（每项都真实跑了一遍模型）</h2>
+<table><tr><th></th><th>检查项</th><th>秒</th><th>实测数据</th></tr>
+{''.join(env_rows)}
+</table>
+
+<h2>6. 权重获取状态</h2>
+<table><tr><th>模型</th><th>用途</th><th>官方来源</th><th>HTTP</th><th>状态</th></tr>
+{''.join(w_rows)}
+</table>
+
+<h2>7. depth_pose 实测数值（slot 15）</h2>
+<table>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>深度帧数</td><td>{dp.get('num_depth_frames')}（= 输入帧数 {meta.get('derived',{}).get('num_frames')}）</td></tr>
+<tr><td>深度分辨率</td><td>{dp.get('depth_shape')}</td></tr>
+<tr><td>深度范围（相对尺度）</td><td>{dp.get('depth_min')} – {dp.get('depth_max')}</td></tr>
+<tr><td>相机平移总量</td><td>{dp.get('camera_translation_total_m')}（DA3 为相对尺度，绝对值无物理意义）</td></tr>
+<tr><td>相机旋转总量</td><td>{dp.get('camera_rotation_total_deg')}°</td></tr>
+<tr><td>内参</td><td>{html.escape(json.dumps((dp.get('intrinsics') or {}).get('left', {}), ensure_ascii=False))}</td></tr>
+</table>
+
+<h2>8. 尺度问题提前量化：metric vs relative DA3</h2>
+<table>
+<tr><th>checkpoint</th><th>深度中位数</th><th>p2 – p98</th><th>is_metric 标志</th><th>focal</th><th>hfov</th></tr>
+{metric_rows}
+</table>
+<p class="sub">
+ metric 变体的数值量级明显更接近"米"（8 帧中位数稳定 2.3–2.9，无跨帧漂移），但它<b>不返回内参/位姿</b>（focal/hfov 为 null），
+ 所以不能单独替换 <code>depth_pose</code>；现实做法是 <code>DA3-LARGE</code> 出位姿 + <code>DA3METRIC-LARGE</code> 出米制深度。
+ 两个 checkpoint 的 <code>is_metric</code> 字段都是空 dict，<b>不能靠它判断尺度是否可信</b>。
+ 另外 LIBERO-Ego 没有米制深度真值，所以"2.57 是米"只是量级合理性，不是精度验证。
+</p>
+
+<p class="sub" style="margin-top:26px">
+ 生成的页面只引用 <code>media/</code> 下的相对路径，整个 <code>report/</code> 目录可直接拷到 Windows 用浏览器打开。
+</p>
+</main></body></html>
+"""
+    idx = os.path.join(REPORT, "index.html")
+    with open(idx, "w") as f:
+        f.write(page)
+    total = sum(os.path.getsize(os.path.join(MEDIA, f)) for f in os.listdir(MEDIA))
+    print(f"[html] {idx}")
+    print(f"[html] {len(copied)} media files, {total/1e6:.2f} MB")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+

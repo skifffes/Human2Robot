@@ -1,4 +1,17 @@
-# Human2Robot — LIBERO-Ego 数据准备报告
+# Human2Robot
+
+> 本仓库分两阶段推进，两个阶段的报告**互相独立**，互不覆盖：
+>
+> | 阶段 | 内容 | 报告 | 结果页 |
+> |---|---|---|---|
+> | **Phase 1** | LIBERO-Ego 数据下载 / 完整性核查 / 索引 / 20 条 smoke-test 子集 | 本文件（下文 §0–§13） | `samples/previews/*.jpg` |
+> | **Phase 2** | Ego2Robot baseline 复现（环境 / 源码 / 权重 / `depth_pose` 实跑 / 阻塞分析） | [`docs/phase2_ego2robot_report.md`](docs/phase2_ego2robot_report.md) | [`docs/phase2_report/index.html`](docs/phase2_report/index.html) |
+>
+> 两阶段共用同一个项目根 `/scratch2/lijh/Human2Robot` 与同一份数据索引。
+
+---
+
+# Phase 1 — LIBERO-Ego 数据准备报告
 
 > 阶段目标：在 5×A40 服务器上完成 **LIBERO-Ego** 数据集的下载、完整性核查、结构检查、统一索引与 20 条 smoke-test 子集构建。
 > 本阶段**不**安装任何模型、**不**进行视频转换、**不**涉及 WAM / VLA / TTT。

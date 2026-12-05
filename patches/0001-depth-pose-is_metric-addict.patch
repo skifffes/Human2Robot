@@ -1,0 +1,11 @@
+--- /tmp/before.py	2026-12-05 13:36:06.960914526 +0800
++++ repositories/ego2robot/ego2robot/processors/depth_pose_processor.py	2026-12-05 13:36:06.968914498 +0800
+@@ -186,7 +186,7 @@
+                 "hfov": result.get("hfov"),
+                 "vfov": result.get("vfov"),
+                 "focal": result.get("focal"),
+-                "is_metric": int(result.get("is_metric", 0)),
++                "is_metric": int(bool(result.get("is_metric", 0))),
+             }
+             if K is not None:
+                 import math

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>Phase 2 — Ego2Robot on LIBERO-Ego</title>
+<style>
+ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin:0;background:#0f1115;color:#e6e6e6}
+ header{padding:24px 32px;background:#161a21;border-bottom:1px solid #262c36}
+ h1{margin:0 0 6px;font-size:22px} h2{margin:34px 0 12px;font-size:17px;color:#9fd0ff}
+ main{padding:8px 32px 60px;max-width:1280px}
+ .sub{color:#8b93a1;font-size:13px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px}
+ figure{margin:0;background:#161a21;border:1px solid #262c36;border-radius:10px;padding:10px}
+ figure img,figure video{width:100%;border-radius:6px;display:block;background:#000}
+ figcaption{font-size:12px;color:#8b93a1;margin-top:8px;line-height:1.5}
+ table{border-collapse:collapse;width:100%;font-size:12.5px}
+ th,td{border-bottom:1px solid #262c36;padding:7px 9px;text-align:left;vertical-align:top}
+ th{color:#9fd0ff;font-weight:600} .mono{font-family:ui-monospace,Consolas,monospace;color:#b9c2d0;word-break:break-all}
+ tr.ok td{color:#bfe6bf} tr.bad td{color:#f0b9b9}
+ .missing{color:#f0b9b9;font-size:13px}
+ .flag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;margin-right:6px}
+ .ok2{background:#1d3b22;color:#9ee6a5;border:1px solid #2c5c35}
+ .bad2{background:#3b1d1d;color:#f0b9b9;border:1px solid #5c2c2c}
+ code{background:#0b0d10;padding:1px 5px;border-radius:4px}
+</style></head><body>
+<header>
+ <h1>Phase 2 — Ego2Robot baseline on LIBERO-Ego</h1>
+ <div class="sub">
+   episode <code>libero_object/task02/demo_34</code> ·
+   slot <code>15</code> ·
+   instruction: “pick up the salad dressing and place it in the basket” ·
+   117 frames @ 25.0 fps
+ </div>
+ <div class="sub" style="margin-top:8px">
+  <span class="flag ok2">环境 4/4 通过（真实前向 + EGL 渲染）</span>
+  <span class="flag bad2">arm_segmentation 阻塞：SAM 3 权重 gated(403)</span>
+  <span class="flag bad2">hand 阻塞：MANO 需注册授权</span>
+ </div>
+</header>
+<main>
+
+<h2>1. 逐模块结果（slot 15 · 简单抓放）</h2>
+<div class="grid">
+ <figure><video src="media/input_25fps.mp4" controls loop muted playsinline></video><figcaption>模型实际输入视频（25 fps 派生，未改动原始 mp4）</figcaption></figure>
+ <figure><video src="media/rgb_vs_depth.mp4" controls loop muted playsinline></video><figcaption>左：输入 RGB　右：DA3 深度（近=亮）</figcaption></figure>
+ <figure><a href="media/depth_contact_sheet.jpg" target="_blank"><img src="media/depth_contact_sheet.jpg" /></a><figcaption>深度图抽样（5 帧）</figcaption></figure>
+ <figure><a href="media/camera_trajectory.png" target="_blank"><img src="media/camera_trajectory.png" /></a><figcaption>DA3 恢复的相机轨迹（相对尺度）</figcaption></figure>
+</div>
+
+<h2>2. 机器人渲染（MuJoCo 无头 EGL，官方 panda/scene.xml）</h2>
+<div class="grid">
+ <figure><a href="media/panda_rgb.png" target="_blank"><img src="media/panda_rgb.png" /></a><figcaption>MuJoCo 无头渲染：Panda（RGB）</figcaption></figure>
+ <figure><a href="media/panda_mask.png" target="_blank"><img src="media/panda_mask.png" /></a><figcaption>MuJoCo 无头渲染：Panda（mask）</figcaption></figure>
+ <figure><a href="media/panda_depth.png" target="_blank"><img src="media/panda_depth.png" /></a><figcaption>MuJoCo 无头渲染：Panda（depth）</figcaption></figure>
+</div>
+
+<h2>3. 五条固定测试视频：已跑通的阶段（depth_pose）</h2>
+<table>
+<tr><th>slot</th><th>episode</th><th>测试重点</th><th>输入帧@25fps</th><th>深度帧</th><th>深度范围(相对)</th>
+<th>相机旋转</th><th>相机平移(相对)</th><th>focal(px)</th><th>状态</th></tr>
+<tr><td>15</td><td class='mono'>libero_object/task02/demo_34</td><td>基础抓放</td><td>117</td><td>117</td><td>0.025 – 1.828</td><td>13.7°</td><td>0.0263</td><td>0.0</td><td>✅ depth_pose</td></tr><tr><td>12</td><td class='mono'>libero_object/task01/demo_17</td><td>大相机运动</td><td>117</td><td>117</td><td>0.079 – 4.348</td><td>26.9°</td><td>0.4361</td><td>0.0</td><td>✅ depth_pose</td></tr><tr><td>13</td><td class='mono'>libero_object/task02/demo_23</td><td>强遮挡</td><td>121</td><td>121</td><td>0.028 – 1.887</td><td>9.0°</td><td>0.0197</td><td>0.0</td><td>✅ depth_pose</td></tr><tr><td>14</td><td class='mono'>libero_object/task00/demo_08</td><td>手部频繁出画</td><td>136</td><td>136</td><td>0.009 – 1.612</td><td>28.1°</td><td>0.0375</td><td>0.0</td><td>✅ depth_pose</td></tr><tr><td>10</td><td class='mono'>libero_goal/task00/demo_11</td><td>左手及抽屉操作</td><td>125</td><td>125</td><td>0.194 – 2.802</td><td>22.6°</td><td>0.3094</td><td>0.0</td><td>✅ depth_pose</td></tr>
+</table>
+<div class="grid" style="margin-top:16px">
+ <figure><video src="media/ep15_rgb_vs_depth.mp4" controls loop muted playsinline></video><figcaption>slot 15 · libero_object/task02/demo_34 · 基础抓放</figcaption></figure><figure><video src="media/ep12_rgb_vs_depth.mp4" controls loop muted playsinline></video><figcaption>slot 12 · libero_object/task01/demo_17 · 大相机运动</figcaption></figure><figure><video src="media/ep13_rgb_vs_depth.mp4" controls loop muted playsinline></video><figcaption>slot 13 · libero_object/task02/demo_23 · 强遮挡</figcaption></figure><figure><video src="media/ep14_rgb_vs_depth.mp4" controls loop muted playsinline></video><figcaption>slot 14 · libero_object/task00/demo_08 · 手部频繁出画</figcaption></figure><figure><video src="media/ep10_rgb_vs_depth.mp4" controls loop muted playsinline></video><figcaption>slot 10 · libero_goal/task00/demo_11 · 左手及抽屉操作</figcaption></figure>
+</div>
+<p class="sub">"大相机运动"那条（slot 12）确实是 DA3 恢复出的最大平移/较大旋转，说明自动恢复的相机运动与题材一致 —— 这只是一个 sanity check，不是精度评估（没有真值位姿可对）。</p>
+
+<h2>4. 缺失环节（阻塞证据，非“未尝试”）</h2>
+<div class="grid">
+ <figure><div class="missing">手部擦除后的背景视频（hand_inpaint）<br>未生成：ProPainter 权重托管在 Google Drive，且其上游 arm_segmentation 不通</div></figure>
+ <figure><div class="missing">最终合成机器人视频（robot_inpaint）<br>未生成：需要 retargeting 轨迹 + 人手 mask，两者被上游阻塞</div></figure>
+</div>
+
+<h2>5. 环境自检（每项都真实跑了一遍模型）</h2>
+<table><tr><th></th><th>检查项</th><th>秒</th><th>实测数据</th></tr>
+<tr><td>✅</td><td><code>torch_cuda</code></td><td>3.45</td><td class='mono'>{&quot;seconds&quot;: 3.45, &quot;torch&quot;: &quot;2.6.0+cu124&quot;, &quot;cuda&quot;: &quot;12.4&quot;, &quot;device&quot;: &quot;NVIDIA A40&quot;, &quot;capability&quot;: [8, 6], &quot;vram_gb&quot;: 47.6, &quot;n_gpu&quot;: 5, &quot;matmul_mean&quot;: -0.0104, &quot;bf16_supported&quot;: true}</td></tr><tr><td>✅</td><td><code>depth_anything_3_inference</code></td><td>7.61</td><td class='mono'>{&quot;seconds&quot;: 7.61, &quot;model_dir&quot;: &quot;/scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/depth-anything-3/models/DA3-LARGE-1.1&quot;, &quot;n_input_frames&quot;: 3, &quot;input_res&quot;: [378, 504], &quot;depth_range&quot;: [0.0266, 2.0542], &quot;has_pose&quot;: true,</td></tr><tr><td>✅</td><td><code>mujoco_headless_render</code></td><td>1.29</td><td class='mono'>{&quot;seconds&quot;: 1.29, &quot;scene_xml&quot;: &quot;/scratch2/lijh/Human2Robot/repositories/ego2robot/ego2robot/robot/xml/panda/scene.xml&quot;, &quot;image&quot;: &quot;/scratch2/lijh/Human2Robot/outputs/ego2robot/env_check/mujoco_panda_scene.png&quot;, &quot;nbody&quot;: 12, &quot;nq&quot;: 9</td></tr><tr><td>✅</td><td><code>ik_stack</code></td><td>0.02</td><td class='mono'>{&quot;seconds&quot;: 0.02, &quot;mink&quot;: &quot;?&quot;, &quot;qpsolvers&quot;: &quot;daqp+quadprog available&quot;}</td></tr>
+</table>
+
+<h2>6. 权重获取状态</h2>
+<table><tr><th>模型</th><th>用途</th><th>官方来源</th><th>HTTP</th><th>状态</th></tr>
+<tr class='ok'><td>Depth-Anything-3 DA3-LARGE-1.1</td><td class='mono'>stages: depth_pose (and base_* for annotated datasets)</td><td class='mono'>https://hf-mirror.com/depth-anything/DA3-LARGE-1.1 (upstream: github.com/ByteDance-Seed/Depth-Anything-3)</td><td>200</td><td>downloaded</td></tr><tr class='bad'><td>SAM 3 (sam3.pt)</td><td class='mono'>stage: arm_segmentation</td><td class='mono'>https://hf-mirror.com/facebook/sam3 (gated: manual approval)</td><td>403</td><td>BLOCKED: gated, needs an approved HF account token</td></tr><tr class='bad'><td>WiLoR (wilor_final.ckpt + detector.pt)</td><td class='mono'>stage: hand (backend of AnyHand)</td><td class='mono'>https://hf-mirror.com/rolpotamias/WiLoR</td><td>200</td><td>not downloaded (blocked by MANO licence, see next entry)</td></tr><tr class='bad'><td>MANO hand model (mano_right.pkl / MANO_RIGHT.pkl)</td><td class='mono'>stage: hand (WiLoR / AnyHand need MANO for the mesh)</td><td class='mono'>https://mano.is.tue.mpg.de — requires per-user registration and licence acceptance</td><td>200</td><td>BLOCKED: registration-only download, cannot be automated</td></tr><tr class='bad'><td>AnyHand checkpoints</td><td class='mono'>stage: hand</td><td class='mono'>https://github.com/chen-si-cs/AnyHand (weights not shipped in git)</td><td>200</td><td>BLOCKED: python package &#x27;anyhand&#x27; not installable without its weights/MANO</td></tr><tr class='bad'><td>ProPainter (ProPainter.pth + RAFT)</td><td class='mono'>stage: hand_inpaint</td><td class='mono'>https://github.com/sczhou/ProPainter (weights hosted on Google Drive)</td><td>200</td><td>not downloaded (Google Drive host unreachable / needs interactive download)</td></tr>
+</table>
+
+<h2>7. depth_pose 实测数值（slot 15）</h2>
+<table>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>深度帧数</td><td>117（= 输入帧数 117）</td></tr>
+<tr><td>深度分辨率</td><td>[480, 640]</td></tr>
+<tr><td>深度范围（相对尺度）</td><td>0.025132104754447937 – 1.828063726425171</td></tr>
+<tr><td>相机平移总量</td><td>0.026296142765267993（DA3 为相对尺度，绝对值无物理意义）</td></tr>
+<tr><td>相机旋转总量</td><td>13.709742220779885°</td></tr>
+<tr><td>内参</td><td>{&quot;fx&quot;: 336.248046875, &quot;fy&quot;: 334.3460693359375, &quot;cx&quot;: 320.0, &quot;cy&quot;: 240.00001525878906, &quot;new_w&quot;: 640, &quot;new_h&quot;: 480, &quot;orig_w&quot;: 640, &quot;orig_h&quot;: 480, &quot;v_fov&quot;: 71.34301594005565, &quot;fps&quot;: 25.0}</td></tr>
+</table>
+
+<h2>8. 尺度问题提前量化：metric vs relative DA3</h2>
+<table>
+<tr><th>checkpoint</th><th>深度中位数</th><th>p2 – p98</th><th>is_metric 标志</th><th>focal</th><th>hfov</th></tr>
+<tr><td class='mono'>DA3-LARGE-1.1(relative, from stage output)</td><td>0.854</td><td>0.07889561280608177 – 1.5206621122360233</td><td>0</td><td><b>null</b></td><td><b>null</b></td></tr><tr><td class='mono'>DA3METRIC-LARGE</td><td>2.57</td><td>0.3461 – 3.7825</td><td>0</td><td><b>null</b></td><td><b>null</b></td></tr>
+</table>
+<p class="sub">
+ metric 变体的数值量级明显更接近"米"（8 帧中位数稳定 2.3–2.9，无跨帧漂移），但它<b>不返回内参/位姿</b>（focal/hfov 为 null），
+ 所以不能单独替换 <code>depth_pose</code>；现实做法是 <code>DA3-LARGE</code> 出位姿 + <code>DA3METRIC-LARGE</code> 出米制深度。
+ 两个 checkpoint 的 <code>is_metric</code> 字段都是空 dict，<b>不能靠它判断尺度是否可信</b>。
+ 另外 LIBERO-Ego 没有米制深度真值，所以"2.57 是米"只是量级合理性，不是精度验证。
+</p>
+
+<p class="sub" style="margin-top:26px">
+ 生成的页面只引用 <code>media/</code> 下的相对路径，整个 <code>report/</code> 目录可直接拷到 Windows 用浏览器打开。
+</p>
+</main></body></html>

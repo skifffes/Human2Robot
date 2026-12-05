@@ -33,3 +33,8 @@ prompt.md
 .DS_Store
 Thumbs.db
 
+
+# ---- phase-2 HTML report assets (small, ~1.5 MB, meant to be viewable locally) ----
+!docs/phase2_report/media/*.mp4
+!docs/phase2_report/media/*.png
+!docs/phase2_report/media/*.jpg

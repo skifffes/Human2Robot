@@ -1,0 +1,101 @@
+{
+  "generated_at": "2026-12-05T13:49:29+0800",
+  "hf_endpoint": "https://hf-mirror.com",
+  "models": [
+    {
+      "name": "Depth-Anything-3 DA3-LARGE-1.1",
+      "used_by": "stages: depth_pose (and base_* for annotated datasets)",
+      "official_source": "https://hf-mirror.com/depth-anything/DA3-LARGE-1.1 (upstream: github.com/ByteDance-Seed/Depth-Anything-3)",
+      "revision": "main",
+      "availability": "200",
+      "local": {
+        "path": "repositories/ego2robot/third_party/depth-anything-3/models/DA3-LARGE-1.1/model.safetensors",
+        "exists": true,
+        "size_bytes": 1643843860
+      },
+      "sha256": "739905c423cf0d6ccaf9e61a8401d82ba1ac32d7f4d3ee6dca8f92b377633f64",
+      "status": "downloaded"
+    },
+    {
+      "name": "SAM 3 (sam3.pt)",
+      "used_by": "stage: arm_segmentation",
+      "official_source": "https://hf-mirror.com/facebook/sam3 (gated: manual approval)",
+      "revision": "main",
+      "availability": "403",
+      "gated": true,
+      "local": {
+        "path": "repositories/ego2robot/third_party/sam3/checkpoints/sam3/sam3.pt",
+        "exists": false,
+        "size_bytes": null
+      },
+      "sha256": null,
+      "status": "BLOCKED: gated, needs an approved HF account token"
+    },
+    {
+      "name": "WiLoR (wilor_final.ckpt + detector.pt)",
+      "used_by": "stage: hand (backend of AnyHand)",
+      "official_source": "https://hf-mirror.com/rolpotamias/WiLoR",
+      "revision": "main",
+      "availability": "200",
+      "local": {
+        "path": "repositories/ego2robot/third_party/WiLoR/pretrained_models/wilor_final.ckpt",
+        "exists": false,
+        "size_bytes": null
+      },
+      "brother_file": {
+        "path": "repositories/ego2robot/third_party/WiLoR/pretrained_models/detector.pt",
+        "exists": false,
+        "size_bytes": null
+      },
+      "sha256": null,
+      "status": "not downloaded (blocked by MANO licence, see next entry)"
+    },
+    {
+      "name": "MANO hand model (mano_right.pkl / MANO_RIGHT.pkl)",
+      "used_by": "stage: hand (WiLoR / AnyHand need MANO for the mesh)",
+      "official_source": "https://mano.is.tue.mpg.de \u2014 requires per-user registration and licence acceptance",
+      "revision": "n/a",
+      "availability": "200",
+      "local": {
+        "path": "repositories/ego2robot/third_party/WiLoR/mano_data/MANO_RIGHT.pkl",
+        "exists": false,
+        "size_bytes": null
+      },
+      "sha256": null,
+      "status": "BLOCKED: registration-only download, cannot be automated"
+    },
+    {
+      "name": "AnyHand checkpoints",
+      "used_by": "stage: hand",
+      "official_source": "https://github.com/chen-si-cs/AnyHand (weights not shipped in git)",
+      "revision": "main",
+      "availability": "200",
+      "local": {
+        "path": "repositories/ego2robot/third_party/AnyHand/checkpoints",
+        "exists": false,
+        "size_bytes": null
+      },
+      "sha256": null,
+      "status": "BLOCKED: python package 'anyhand' not installable without its weights/MANO"
+    },
+    {
+      "name": "ProPainter (ProPainter.pth + RAFT)",
+      "used_by": "stage: hand_inpaint",
+      "official_source": "https://github.com/sczhou/ProPainter (weights hosted on Google Drive)",
+      "revision": "main",
+      "availability": "200",
+      "local": {
+        "path": "repositories/ego2robot/third_party/ProPainter/weights/ProPainter.pth",
+        "exists": false,
+        "size_bytes": null
+      },
+      "sha256": null,
+      "status": "not downloaded (Google Drive host unreachable / needs interactive download)"
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "downloaded": 1,
+    "blocked": 5
+  }
+}

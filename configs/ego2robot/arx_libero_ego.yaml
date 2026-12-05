@@ -1,0 +1,66 @@
+# Ego2Robot · LIBERO-Ego · strict RGB-only
+#
+# 由 scripts/ego2robot/run_stage.py 使用的完整生效配置（从官方 configs/arx.yaml 派生）。
+# 与官方 arx.yaml 的差异都写在这里，便于审计：
+#   depth_model           : da3nested -> da3large   （速度；DA3NESTED-GIANT-LARGE 6.8GB 未下载）
+#   known_intrinsics      : true      -> false      （LIBERO-Ego 没有相机标定，符合 RGB-only）
+#   camera_*              : /path/...  -> ""        （同上，不使用任何真值内外参）
+#   data_root_dir         : /path/...  -> outputs/ego2robot/rgb_only
+#   processed_data_root_dir: /path/... -> outputs/ego2robot/rgb_only
+#   subtask               : 保留在 mode 中但从不执行（LIBERO-Ego 自带语言描述，不需要 VLM 切分）
+#   其余（hand_backend / sam3 / inpaint / robot）保持官方默认
+
+mode:
+  - depth_pose          # 本阶段实际执行
+  - hand                # 阻塞：MANO 需注册授权
+  - action              # 依赖 hand
+  - smoothing           # 依赖 action
+  - arm_segmentation    # 阻塞：SAM 3 权重 gated (HTTP 403)
+  - hand_inpaint        # 依赖 arm_segmentation + ProPainter 权重(Google Drive)
+  - robot_inpaint       # 依赖以上全部
+
+skip_existing: true
+n_processes: 1
+
+# ---- Depth / Pose (DA3) ----
+depth_model: da3large
+da3_model_root: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/depth-anything-3/models
+da3_model_dir: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/depth-anything-3/models/DA3-LARGE-1.1
+da3_process_res: 504
+depth_stride: 8          # 117 帧 -> 16 帧进 DA3，其余线性插值（官方机制）
+
+# ---- Hand (raw video) ----
+hand_backend: anyhand
+anyhand_backend: wilor
+anyhand_root: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/AnyHand
+wilor_root: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR
+hand_det_thresh: 0.3
+dynhamr_enabled: false
+
+# ---- Segmentation ----
+sam3_checkpoint: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/sam3/checkpoints/sam3/sam3.pt
+sam3_text_prompt: "person"
+
+# ---- Robot (LIBERO -> two-finger gripper) ----
+robot: Panda
+robot_pool: [Panda]
+use_calibration_base: false
+target_hand: both
+constrained_hand: true
+depth_for_overlay: true
+grasp_finger_mode: "index_only"
+enable_cross_collision: true
+
+# ---- Camera: 无标定，全部从 RGB 恢复 ----
+known_intrinsics: false
+camera_intrinsics: ""
+camera_extrinsics: ""
+
+# ---- Data ----
+data_root_dir: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only
+processed_data_root_dir: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only
+demo_name: ""
+
+# ---- Video ----
+input_resolution: 480
+output_resolution: 480
