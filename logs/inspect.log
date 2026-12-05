@@ -1,0 +1,84 @@
+[1/7] scanning /scratch2/lijh/Human2Robot/datasets/LIBERO-Ego/raw
+      4044 files, 2.1070 GB (excluding .cache)
+[2/7] remote reference: 4044 files, commit_sha=6d57cc2fb0beff039e8ff7c439d4b8fadcba8c60
+      missing=0 extra=0 size_mismatch=0
+[3/7] sha256 verification against official LFS oids ...
+      verified=4000 failures=0
+[4/7] probing episodes (hdf5 + video decode) ...
+      2000 episode ids
+[5/7] building index ...
+[6/7] writing outputs ...
+[7/7] done in 37.1 s
+{
+  "size": {
+    "total_bytes": 2106963065,
+    "total_gib": 1.9623,
+    "num_files_local": 4044,
+    "num_files_remote": 4044,
+    "num_mp4": 2000,
+    "num_hdf5": 2000,
+    "num_calibration_json": 40,
+    "num_episodes": 2000
+  },
+  "tasks": {
+    "num_task_suites": 4,
+    "num_tasks": 40,
+    "episodes_per_task": {
+      "50": 40
+    },
+    "episodes_per_suite": {
+      "libero_10": 500,
+      "libero_goal": 500,
+      "libero_object": 500,
+      "libero_spatial": 500
+    }
+  },
+  "video": {
+    "resolutions": {
+      "640x480": 2000
+    },
+    "fps": {
+      "62.5": 2000
+    },
+    "codecs": {
+      "h264": 2000
+    },
+    "pix_fmts": {
+      "yuv420p": 2000
+    },
+    "total_frames": 753321,
+    "total_duration_seconds": 12021.08,
+    "duration_seconds_min": 3.008,
+    "duration_seconds_max": 14.864,
+    "duration_seconds_mean": 6.011,
+    "frames_min": 189,
+    "frames_max": 930,
+    "frames_mean": 376.66
+  },
+  "hands": {
+    "playing_hand_distribution": {
+      "right": 1900,
+      "left": 100
+    }
+  }
+}
+integrity: {
+  "official_commit_sha": "6d57cc2fb0beff039e8ff7c439d4b8fadcba8c60",
+  "files_verified_by_sha256": 4000,
+  "sha256_mismatch": "<0 items>",
+  "missing_files": "<0 items>",
+  "extra_local_files": "<0 items>",
+  "size_mismatch": "<0 items>",
+  "episodes_total": 2000,
+  "episodes_valid": 2000,
+  "episodes_invalid": "<0 items>",
+  "videos_undecodable": "<0 items>",
+  "hdf5_unreadable": "<0 items>",
+  "frame_count_mismatch": "<0 items>",
+  "official_manifest_frame_mismatch": "<0 items>",
+  "fps_mismatch": "<0 items>",
+  "image_size_mismatch": "<0 items>",
+  "c2w_length_mismatch": "<0 items>",
+  "duplicate_content_groups": {},
+  "num_duplicate_groups": 0
+}

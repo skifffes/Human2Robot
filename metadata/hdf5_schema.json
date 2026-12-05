@@ -1,0 +1,77 @@
+{
+  "attrs_example": {
+    "acting_hand": "right",
+    "bddl": "libero_10/LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket.bddl",
+    "duration": 8.208137513996917,
+    "fps": 62.5,
+    "image_size": "[640 480]",
+    "language": "put both the alphabet soup and the tomato sauce in the basket",
+    "n_frames": "514",
+    "suite": "libero_10",
+    "task_id": "0",
+    "video": "demo_00.mp4"
+  },
+  "datasets": {
+    "camera_K": {
+      "shape": [
+        3,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "frames/camera_c2w": {
+      "shape": [
+        713,
+        4,
+        4
+      ],
+      "dtype": "float32"
+    },
+    "frames/hand_pos": {
+      "shape": [
+        713,
+        2,
+        25,
+        3
+      ],
+      "dtype": "float32"
+    },
+    "frames/hand_quat": {
+      "shape": [
+        713,
+        2,
+        25,
+        4
+      ],
+      "dtype": "float32"
+    },
+    "frames/hand_radius": {
+      "shape": [
+        713,
+        2,
+        25
+      ],
+      "dtype": "float32"
+    },
+    "frames/hand_valid": {
+      "shape": [
+        713,
+        2
+      ],
+      "dtype": "bool"
+    },
+    "frames/t": {
+      "shape": [
+        713
+      ],
+      "dtype": "float64"
+    }
+  },
+  "source_files": [
+    "demo_00.hdf5",
+    "demo_01.hdf5",
+    "demo_02.hdf5",
+    "demo_03.hdf5",
+    "demo_04.hdf5"
+  ]
+}

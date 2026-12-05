@@ -1,0 +1,106 @@
+############ LIBERO-Ego environment check ############
+timestamp : 2026-12-05T12:19:40+0800
+
+===== 1. OS / user =====
+Linux localhost.localdomain 3.10.0-1160.el7.x86_64 #1 SMP Mon Oct 19 16:18:59 UTC 2020 x86_64 x86_64 x86_64 GNU/Linux
+NAME="CentOS Linux"
+VERSION="7 (Core)"
+ID="centos"
+ID_LIKE="rhel fedora"
+VERSION_ID="7"
+user      : lijh  uid=1072  groups=users
+home      : /scratch/lijh
+cpu model : Intel(R) Xeon(R) Gold 5218R CPU @ 2.10GHz
+cpu cores : 80 threads / 80 logical
+
+===== 2. GPU =====
+index, name, memory.total [MiB], driver_version, pstate
+0, NVIDIA A40, 46068 MiB, 550.120, P8
+1, NVIDIA A40, 46068 MiB, 550.120, P8
+2, NVIDIA A40, 46068 MiB, 550.120, P0
+3, NVIDIA A40, 46068 MiB, 550.120, P0
+4, NVIDIA A40, 46068 MiB, 550.120, P8
+
+===== 3. Memory / swap =====
+              total        used        free      shared  buff/cache   available
+Mem:           251G         14G         54G        181M        182G        236G
+Swap:           63G        2.8G         61G
+
+===== 4. Disk / mounts =====
+Filesystem               Type      Size  Used Avail Use% Mounted on
+/dev/mapper/centos-root  xfs       382G  181G  202G  48% /
+/dev/sdc1                xfs       970M  184M  787M  19% /boot
+/dev/sdb1                ext4       11T  6.5T  3.5T  66% /scratch2
+/dev/sda1                ext4       15T   14T  8.7G 100% /scratch
+222.29.51.242:/nas/dg_vd nfs4       39T   38T  265G 100% /S5
+222.29.51.231:/nas/dg_vd nfs4       39T   38T  266G 100% /S4
+222.29.51.240:/nas/dg_vd nfs4       39T   38T  533G  99% /S3
+
+--- writability of candidate roots ---
+writable     : /scratch/lijh
+not-writable : /scratch2
+writable     : /scratch2/lijh
+writable     : /tmp
+not-writable : /scratch
+
+===== 5. Toolchain =====
+python3          MISSING
+python2          /usr/bin/python2
+python           /usr/bin/python
+conda            MISSING
+mamba            MISSING
+git              /usr/bin/git
+ffmpeg           MISSING
+ffprobe          MISSING
+hf               MISSING
+huggingface-cli  MISSING
+aria2c           MISSING
+tmux             MISSING
+screen           MISSING
+rsync            /usr/bin/rsync
+curl             /usr/bin/curl
+wget             /usr/bin/wget
+unzip            /usr/bin/unzip
+tar              /usr/bin/tar
+
+--- python versions ---
+system python   : Python 2.7.5
+project venv    : Python 3.9.0
+huggingface_hub : 1.8.0
+h5py            : 3.14.0
+PyAV            : 12.3.0
+numpy           : 2.0.2
+ffmpeg (bundled): /scratch2/lijh/Human2Robot/.venv/lib/python3.9/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+built with gcc 8 (Debian 8.3.0-6)
+
+===== 6. Network reachability (HF) =====
+https://huggingface.co                        http=000 time=7.014s
+FAILED
+https://hf-mirror.com                         http=200 time=1.245s
+https://cdn-lfs.hf-mirror.com                 http=403 time=0.429s
+https://pypi.org/simple/                      http=200 time=4.661s
+https://pypi.tuna.tsinghua.edu.cn/simple/     http=200 time=4.197s
+https://github.com                            http=000 time=14.999s
+FAILED
+https://api.github.com                        http=200 time=1.080s
+
+===== 7. Relevant env vars =====
+
+===== 8. Existing LIBERO-Ego copies =====
+found: /scratch2/lijh/Human2Robot/datasets/LIBERO-Ego/raw  (2.0G)
+/scratch/lijh/exp40/openpi/examples/libero
+/scratch/lijh/exp40/openpi/third_party/libero
+/scratch2/lijh/Human2Robot/scripts/__pycache__/inspect_libero_ego.cpython-39.pyc
+/scratch2/lijh/Human2Robot/scripts/download_libero_ego.sh
+/scratch2/lijh/Human2Robot/scripts/inspect_libero_ego.py
+/scratch2/lijh/Human2Robot/datasets/LIBERO-Ego
+
+===== 9. Disk usage of project =====
+4.0K	/scratch2/lijh/Human2Robot/checkpoints
+4.0K	/scratch2/lijh/Human2Robot/configs
+2.0G	/scratch2/lijh/Human2Robot/datasets
+120K	/scratch2/lijh/Human2Robot/logs
+4.0K	/scratch2/lijh/Human2Robot/outputs
+4.0K	/scratch2/lijh/Human2Robot/repositories
+96K	/scratch2/lijh/Human2Robot/scripts

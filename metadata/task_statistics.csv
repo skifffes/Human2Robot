@@ -1,0 +1,41 @@
+task_suite,task_id,task_name,instruction,num_episodes,num_valid,total_frames,total_duration_seconds,mean_frames,min_frames,max_frames,mean_fps,width,height,total_bytes
+libero_10,0,"libero_10_task00","put both the alphabet soup and the tomato sauce in the basket",50,50,30708,490.523,614.16,500,809,62.5,640,480,81227312
+libero_10,1,"libero_10_task01","put both the cream cheese box and the butter in the basket",50,50,35929,574.061,718.58,620,930,62.5,640,480,101698674
+libero_10,2,"libero_10_task02","turn on the stove and put the moka pot on it",50,50,27035,431.757,540.7,475,732,62.5,640,480,78604456
+libero_10,3,"libero_10_task03","put the black bowl in the bottom drawer of the cabinet and close it",50,50,25749,411.177,514.98,426,661,62.5,640,480,75405138
+libero_10,4,"libero_10_task04","put the white mug on the left plate and put the yellow and white mug on the right plate",50,50,30206,482.499,604.12,522,730,62.5,640,480,73950922
+libero_10,5,"libero_10_task05","pick up the book and place it in the back compartment of the caddy",50,50,16063,256.204,321.26,269,474,62.5,640,480,43743623
+libero_10,6,"libero_10_task06","put the white mug on the plate and put the chocolate pudding to the right of the plate",50,50,22805,364.084,456.1,382,612,62.5,640,480,59566860
+libero_10,7,"libero_10_task07","put both the alphabet soup and the cream cheese box in the basket",50,50,25457,406.515,509.14,401,707,62.5,640,480,73730112
+libero_10,8,"libero_10_task08","put both moka pots on the stove",50,50,27555,440.078,551.1,447,744,62.5,640,480,79336878
+libero_10,9,"libero_10_task09","put the yellow and white mug in the microwave and close it",50,50,32576,520.416,651.52,518,837,62.5,640,480,87864673
+libero_goal,0,"libero_goal_task00","open the middle drawer of the cabinet",50,50,15000,239.201,300,226,591,62.5,640,480,40772815
+libero_goal,1,"libero_goal_task01","put the bowl on the stove",50,50,14600,232.8,292,243,457,62.5,640,480,38699555
+libero_goal,2,"libero_goal_task02","put the wine bottle on top of the cabinet",50,50,14615,233.042,292.3,240,376,62.5,640,480,40041186
+libero_goal,3,"libero_goal_task03","open the top drawer and put the bowl inside",50,50,31144,497.503,622.88,505,882,62.5,640,480,80412831
+libero_goal,4,"libero_goal_task04","put the bowl on top of the cabinet",50,50,16790,267.835,335.8,245,404,62.5,640,480,44826788
+libero_goal,5,"libero_goal_task05","push the plate to the front of the stove",50,50,21578,344.448,431.56,347,531,62.5,640,480,56358017
+libero_goal,6,"libero_goal_task06","put the cream cheese in the bowl",50,50,14348,228.767,286.96,241,386,62.5,640,480,41048926
+libero_goal,7,"libero_goal_task07","turn on the stove",50,50,16700,266.394,334,245,596,62.5,640,480,43916785
+libero_goal,8,"libero_goal_task08","put the bowl on the plate",50,50,13969,222.703,279.38,247,342,62.5,640,480,36950615
+libero_goal,9,"libero_goal_task09","put the wine bottle on the rack",50,50,17297,275.946,345.94,268,460,62.5,640,480,45685852
+libero_object,0,"libero_object_task00","pick up the alphabet soup and place it in the basket",50,50,15741,251.056,314.82,238,494,62.5,640,480,50079073
+libero_object,1,"libero_object_task01","pick up the cream cheese and place it in the basket",50,50,13670,217.92,273.4,224,457,62.5,640,480,46319337
+libero_object,2,"libero_object_task02","pick up the salad dressing and place it in the basket",50,50,14902,237.632,298.04,254,340,62.5,640,480,44254406
+libero_object,3,"libero_object_task03","pick up the bbq sauce and place it in the basket",50,50,15253,243.245,305.06,261,383,62.5,640,480,47359748
+libero_object,4,"libero_object_task04","pick up the ketchup and place it in the basket",50,50,15558,248.123,311.16,235,392,62.5,640,480,45047829
+libero_object,5,"libero_object_task05","pick up the tomato sauce and place it in the basket",50,50,16509,263.339,330.18,267,501,62.5,640,480,48132191
+libero_object,6,"libero_object_task06","pick up the butter and place it in the basket",50,50,13294,211.905,265.88,227,352,62.5,640,480,46567652
+libero_object,7,"libero_object_task07","pick up the milk and place it in the basket",50,50,14896,237.536,297.92,257,344,62.5,640,480,42179649
+libero_object,8,"libero_object_task08","pick up the chocolate pudding and place it in the basket",50,50,14333,228.53,286.66,250,343,62.5,640,480,42991605
+libero_object,9,"libero_object_task09","pick up the orange juice and place it in the basket",50,50,14981,238.888,299.62,250,424,62.5,640,480,46633031
+libero_spatial,0,"libero_spatial_task00","pick up the black bowl between the plate and the ramekin and place it on the plate",50,50,11873,189.169,237.46,189,342,62.5,640,480,33291132
+libero_spatial,1,"libero_spatial_task01","pick up the black bowl next to the ramekin and place it on the plate",50,50,16908,269.724,338.16,294,400,62.5,640,480,43674616
+libero_spatial,2,"libero_spatial_task02","pick up the black bowl from table center and place it on the plate",50,50,14120,225.11,282.4,239,340,62.5,640,480,40098644
+libero_spatial,3,"libero_spatial_task03","pick up the black bowl on the cookie box and place it on the plate",50,50,15723,250.771,314.46,255,413,62.5,640,480,42319949
+libero_spatial,4,"libero_spatial_task04","pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",50,50,18920,301.921,378.4,339,442,62.5,640,480,51632744
+libero_spatial,5,"libero_spatial_task05","pick up the black bowl on the ramekin and place it on the plate",50,50,14756,235.293,295.12,244,405,62.5,640,480,41522963
+libero_spatial,6,"libero_spatial_task06","pick up the black bowl next to the cookie box and place it on the plate",50,50,15979,254.866,319.58,275,393,62.5,640,480,41845478
+libero_spatial,7,"libero_spatial_task07","pick up the black bowl on the stove and place it on the plate",50,50,14994,239.102,299.88,268,363,62.5,640,480,45690078
+libero_spatial,8,"libero_spatial_task08","pick up the black bowl next to the plate and place it on the plate",50,50,13862,220.996,277.24,228,388,62.5,640,480,38441333
+libero_spatial,9,"libero_spatial_task09","pick up the black bowl on the wooden cabinet and place it on the plate",50,50,16925,270.002,338.5,301,392,62.5,640,480,44064897

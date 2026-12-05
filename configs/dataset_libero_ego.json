@@ -1,0 +1,63 @@
+{
+  "dataset": "LIBERO-Ego",
+  "version": {
+    "repo_id": "LIBERO-Ego/LIBERO-Ego",
+    "repo_type": "dataset",
+    "commit_sha": "6d57cc2fb0beff039e8ff7c439d4b8fadcba8c60",
+    "last_modified": "2026-11-24T17:08:51+00:00",
+    "license": "CC BY 4.0 (LIBERO tasks/scenes/assets: MIT)",
+    "citation": "@misc{liberoego2026, title={{LIBERO-Ego}: A Benchmark for Robot Learning from In-Scene Egocentric Human Demonstrations}, author={Anonymous}, year={2026}}"
+  },
+  "source": {
+    "project_page": "https://libero-ego.github.io/",
+    "code_repo": "https://github.com/LIBERO-EGO/LIBERO-Ego",
+    "huggingface": "https://huggingface.co/datasets/LIBERO-Ego/LIBERO-Ego",
+    "hf_endpoint_used": "https://hf-mirror.com"
+  },
+  "paths": {
+    "server_root": "/scratch2/lijh/Human2Robot",
+    "raw": "/scratch2/lijh/Human2Robot/datasets/LIBERO-Ego/raw",
+    "metadata": "/scratch2/lijh/Human2Robot/datasets/LIBERO-Ego/metadata",
+    "samples": "/scratch2/lijh/Human2Robot/datasets/LIBERO-Ego/samples"
+  },
+  "layout": {
+    "demos": "demos/<suite>/task<NN>/demo<KK>.{mp4,hdf5}",
+    "calibration": "calibration/<suite>/task<NN>.json",
+    "tasks": "tasks.json",
+    "manifest": "manifest.jsonl"
+  },
+  "task_suites": {
+    "libero_spatial": "LIBERO-Spatial",
+    "libero_object": "LIBERO-Object",
+    "libero_goal": "LIBERO-Goal",
+    "libero_10": "LIBERO-Long"
+  },
+  "video": {
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "width": 640,
+    "height": 480,
+    "fps": 62.5
+  },
+  "annotation": {
+    "format": "HDF5 (gzip)",
+    "attrs": ["suite", "task_id", "language", "bddl", "fps", "n_frames", "duration", "acting_hand", "video", "image_size"],
+    "datasets": {
+      "camera_K": "(3,3) float64 - head camera intrinsics, vertical FoV 75 deg",
+      "frames/t": "(T,) float64 - seconds since first frame",
+      "frames/camera_c2w": "(T,4,4) float32 - head camera pose, camera-to-world, OpenCV convention",
+      "frames/hand_pos": "(T,2,25,3) float32 - [left,right] 25 WebXR joints, world frame, metres",
+      "frames/hand_quat": "(T,2,25,4) float32 - quaternions (w,x,y,z)",
+      "frames/hand_valid": "(T,2) bool - per-hand tracking validity",
+      "frames/hand_radius": "(T,2,25) float32 - joint radii (m)"
+    }
+  },
+  "rgb_only_policy": {
+    "allowed_inputs": ["video (demos/.../*.mp4)", "language instruction"],
+    "forbidden_inputs_for_rgb_only": [
+      "frames/hand_pos", "frames/hand_quat", "frames/hand_radius", "frames/hand_valid",
+      "camera_K", "frames/camera_c2w", "calibration/*.json"
+    ],
+    "usage_only_as_eval_reference_or_geometry_assisted_group": true
+  }
+}

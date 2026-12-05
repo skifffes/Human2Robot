@@ -1,0 +1,172 @@
+{
+  "generated_at": "2026-12-05T12:13:03+0800",
+  "dataset_root": "/scratch2/lijh/Human2Robot/datasets/LIBERO-Ego",
+  "dataset_name": "LIBERO-Ego",
+  "source": {
+    "repo_id": "LIBERO-Ego/LIBERO-Ego",
+    "repo_type": "dataset",
+    "commit_sha": "6d57cc2fb0beff039e8ff7c439d4b8fadcba8c60",
+    "hf_endpoint_used": "https://hf-mirror.com",
+    "project_page": "https://libero-ego.github.io/",
+    "code_repo": "https://github.com/LIBERO-EGO/LIBERO-Ego",
+    "license": "CC BY 4.0 (LIBERO tasks/scenes/assets: MIT)"
+  },
+  "size": {
+    "total_bytes": 2106963065,
+    "total_gib": 1.9623,
+    "num_files_local": 4044,
+    "num_files_remote": 4044,
+    "num_mp4": 2000,
+    "num_hdf5": 2000,
+    "num_calibration_json": 40,
+    "num_episodes": 2000
+  },
+  "tasks": {
+    "num_task_suites": 4,
+    "num_tasks": 40,
+    "episodes_per_task": {
+      "50": 40
+    },
+    "episodes_per_suite": {
+      "libero_10": 500,
+      "libero_goal": 500,
+      "libero_object": 500,
+      "libero_spatial": 500
+    }
+  },
+  "video": {
+    "resolutions": {
+      "640x480": 2000
+    },
+    "fps": {
+      "62.5": 2000
+    },
+    "codecs": {
+      "h264": 2000
+    },
+    "pix_fmts": {
+      "yuv420p": 2000
+    },
+    "total_frames": 753321,
+    "total_duration_seconds": 12021.08,
+    "duration_seconds_min": 3.008,
+    "duration_seconds_max": 14.864,
+    "duration_seconds_mean": 6.011,
+    "frames_min": 189,
+    "frames_max": 930,
+    "frames_mean": 376.66
+  },
+  "hands": {
+    "playing_hand_distribution": {
+      "right": 1900,
+      "left": 100
+    }
+  },
+  "integrity": {
+    "official_commit_sha": "6d57cc2fb0beff039e8ff7c439d4b8fadcba8c60",
+    "files_verified_by_sha256": 4000,
+    "sha256_mismatch": [],
+    "missing_files": [],
+    "extra_local_files": [],
+    "size_mismatch": [],
+    "episodes_total": 2000,
+    "episodes_valid": 2000,
+    "episodes_invalid": [],
+    "videos_undecodable": [],
+    "hdf5_unreadable": [],
+    "frame_count_mismatch": [],
+    "official_manifest_frame_mismatch": [],
+    "fps_mismatch": [],
+    "image_size_mismatch": [],
+    "c2w_length_mismatch": [],
+    "duplicate_content_groups": {},
+    "num_duplicate_groups": 0
+  },
+  "annotation_schema": {
+    "attrs_example": {
+      "acting_hand": "right",
+      "bddl": "libero_10/LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket.bddl",
+      "duration": 8.208137513996917,
+      "fps": 62.5,
+      "image_size": "[640 480]",
+      "language": "put both the alphabet soup and the tomato sauce in the basket",
+      "n_frames": "514",
+      "suite": "libero_10",
+      "task_id": "0",
+      "video": "demo_00.mp4"
+    },
+    "datasets": {
+      "camera_K": {
+        "shape": [
+          3,
+          3
+        ],
+        "dtype": "float64"
+      },
+      "frames/camera_c2w": {
+        "shape": [
+          713,
+          4,
+          4
+        ],
+        "dtype": "float32"
+      },
+      "frames/hand_pos": {
+        "shape": [
+          713,
+          2,
+          25,
+          3
+        ],
+        "dtype": "float32"
+      },
+      "frames/hand_quat": {
+        "shape": [
+          713,
+          2,
+          25,
+          4
+        ],
+        "dtype": "float32"
+      },
+      "frames/hand_radius": {
+        "shape": [
+          713,
+          2,
+          25
+        ],
+        "dtype": "float32"
+      },
+      "frames/hand_valid": {
+        "shape": [
+          713,
+          2
+        ],
+        "dtype": "bool"
+      },
+      "frames/t": {
+        "shape": [
+          713
+        ],
+        "dtype": "float64"
+      }
+    },
+    "source_files": [
+      "demo_00.hdf5",
+      "demo_01.hdf5",
+      "demo_02.hdf5",
+      "demo_03.hdf5",
+      "demo_04.hdf5"
+    ]
+  },
+  "official_manifest_jsonl_present": true,
+  "official_tasks_json_present": true,
+  "official_manifest_entries": 2000,
+  "notes": [
+    "Row i of every HDF5 array belongs to image i of the paired mp4.",
+    "Poses are in LIBERO world frame (metres); quaternions are (w, x, y, z).",
+    "camera_c2w is camera-to-world in OpenCV convention (x right, y down, z forward).",
+    "hand_pos/hand_quat are the 25 WebXR joints of the left and right hand: wrist, 4 thumb joints, then 5 joints of each finger base->tip.",
+    "This first release does NOT ship per-frame simulator state, the scene model, or robot reference videos; the README says a later release adds them."
+  ]
+}

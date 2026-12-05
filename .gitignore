@@ -1,0 +1,35 @@
+# ---- dataset payload (lives on the Linux server, never in git) ----
+datasets/LIBERO-Ego/raw/
+datasets/LIBERO-Ego/.cache/
+*.hdf5
+*.mp4
+
+# ---- python / venv ----
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# ---- model weights & outputs (later stages) ----
+checkpoints/*
+!checkpoints/.gitkeep
+outputs/*
+!outputs/.gitkeep
+repositories/*
+!repositories/.gitkeep
+
+# ---- logs: keep the small text logs, ignore the noisy ones ----
+logs/*
+!logs/*.log
+!logs/.gitkeep
+logs/download_nohup.log
+
+# ---- local-only files (never commit) ----
+# prompt.md holds the plaintext server password: keep it local only.
+# A redacted copy is committed as docs/task_spec.md.
+prompt.md
+
+# ---- os noise ----
+.DS_Store
+Thumbs.db
+
