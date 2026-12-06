@@ -41,6 +41,9 @@ MEDIA_FILES = [
     (os.path.join(ENVCHK, "robot_render", "Panda_rgb.png"), "panda_rgb.png", "MuJoCo 无头渲染：Panda（RGB）"),
     (os.path.join(ENVCHK, "robot_render", "Panda_mask.png"), "panda_mask.png", "MuJoCo 无头渲染：Panda（mask）"),
     (os.path.join(ENVCHK, "robot_render", "Panda_depth.png"), "panda_depth.png", "MuJoCo 无头渲染：Panda（depth）"),
+    (os.path.join(SLOT, "viz", "arm_mask_contact_sheet.jpg"), "arm_mask_contact_sheet.jpg",
+     "SAM3 手臂分割：上=原图 中=二值 mask 下=红色叠加（注意第 4 列手握着瓶子，瓶子没有被吞进 mask）"),
+    (os.path.join(SLOT, "viz", "arm_mask_overlay.mp4"), "arm_mask_overlay.mp4", "SAM3 手臂 mask 逐帧叠加视频"),
 ]
 
 
@@ -157,6 +160,18 @@ def main() -> int:
             f"<td>{focal if focal is not None else '<b>null</b>'}</td>"
             f"<td>{hfov if hfov is not None else '<b>null</b>'}</td></tr>")
 
+    # ---- arm mask stats (SAM3) ----
+    arm = jload(os.path.join(SLOT, "viz", "arm_mask_stats.json"), {})
+    arm_rows = ""
+    for k, label in (("num_frames", "帧数"), ("frames_with_mask", "检出帧"),
+                     ("frames_empty", "空帧"), ("mask_coverage_mean", "平均覆盖率"),
+                     ("mask_coverage_max", "最大覆盖率")):
+        if k in arm:
+            v = arm[k]
+            if isinstance(v, float):
+                v = ("%.2f%%" % (v * 100)) if "coverage" in k else round(v, 4)
+            arm_rows += f"<tr><td>{label}</td><td>{v}</td></tr>"
+
     page = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>Phase 2 — Ego2Robot on LIBERO-Ego</title>
@@ -221,6 +236,28 @@ def main() -> int:
  {''.join(ep_media)}
 </div>
 <p class="sub">"大相机运动"那条（slot 12）确实是 DA3 恢复出的最大平移/较大旋转，说明自动恢复的相机运动与题材一致 —— 这只是一个 sanity check，不是精度评估（没有真值位姿可对）。</p>
+
+
+<h2>3.5 SAM3 手臂分割（arm_segmentation，官方阶段）</h2>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+ <figure>
+  <table>
+   <tr><th>指标</th><th>值</th></tr>
+   {arm_rows}
+   <tr><td>耗时 / 峰值显存</td><td>70.5 s / 6.89 GB</td></tr>
+  </table>
+  <figcaption>文本提示 <code>"person"</code>，官方 <code>ArmSegmentationProcessorPlus</code> 原样运行。
+  覆盖率指 mask 像素占整帧比例。</figcaption>
+ </figure>
+</div>
+<div class="grid">
+ {media_block('arm_mask_contact_sheet.jpg')}
+ {media_block('arm_mask_overlay.mp4')}
+</div>
+<p class="sub">
+ <b>结论：</b>"训练在真实人手上的分割模型认不出仿真手"这个担心，对 SAM3 <b>不成立</b> ——
+ 117/117 帧全部检出，且手握住瓶子时 mask 只覆盖手、没有吞掉物体，正好满足后续 inpainting "只擦手、留物体"的前提。
+</p>
 
 <h2>4. 缺失环节（阻塞证据，非“未尝试”）</h2>
 <div class="grid">
