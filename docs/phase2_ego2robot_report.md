@@ -361,4 +361,97 @@ $PY scripts/ego2robot/build_report_html.py
 - ❌ 没有修改系统驱动、CUDA、glibc，没有 sudo，没有动别人的进程/数据
 - ❌ 没有启用服务器上的 mihomo、没有改全局代理、没有建反向隧道
 
+---
+
+# 附：2026-12-06 续作（SAM3 授权到位后）
+
+阶段 2 主报告停在"SAM3 gated / MANO 未授权"。后续授权陆续通过，本日补做了下面这些，**结论与前面不冲突，只是把两个阻塞项解开了**。
+
+## A. 两个授权项的实际状态
+
+| 项 | 状态 | 实际动作 |
+|---|---|---|
+| **MANO v1.2** | ✅ 已拿到（注册审核通过） | 从官方 zip 取出 `MANO_LEFT.pkl` / `MANO_RIGHT.pkl`（各 3.64 MB）→ 放到 `third_party/WiLoR/mano_data/`；左右手都在，`is_rhand=True/False` 均可加载（778 verts / 1538 faces） |
+| **SAM 3** | ✅ 授权通过（第一次申请被拒，重新申请通过） | `sam3.pt` 3.29 GB，sha256 `9999e234…c9e`，与本地一致；软链到 `third_party/sam3/checkpoints/sam3/sam3.pt` |
+| **AnyHand 包** | ❌ 仍不可用 | 仓库里没有可安装的 `anyhand` 包（`HaMeR/`、`WiLoR/` 是空目录，即未拉取的子模块），所以 `hand_backend: anyhand` 这条路走不通；只能用 `hand_backend: wilor` |
+
+## B. 服务器网络变为"只能内网"后的应对
+
+12-06 晚起，服务器**对外网完全不通**（pypi / hf-mirror / huggingface 全部 `000`），但内网 SSH 正常。因此所有依赖改为 **Windows 侧下载 → scp 上机 → 离线安装**：
+
+- 权重：`sam3.pt` 3.29 GB，scp 约 11 MB/s，5 分钟传完，sha256 校验一致。
+- Python 包：`pip download --platform manylinux2014_x86_64 --python-version 3.12 --only-binary=:all: --no-deps` 在 Windows 上抓 wheel，再 `pip install --no-index --no-deps /tmp/wheels/*.whl`。
+
+本轮额外解决的两个**真实环境坑**（都不是改模型）：
+
+1. **MANO 读不出来 → chumpy 链条**
+   `smplx` 读 MANO 的 `*.pkl` 需要 `chumpy 0.70`，它在 py3.12 上连坏三处：
+   - 缺 `six` → 从项目 `.venv`（py3.9）里复制 `six.py` 过来（纯 Python，版本无关）
+   - `inspect.getargspec` 在 3.11 被删 → 别名到 `getfullargspec`（两者都有 `.args`）
+   - `from numpy import bool, int, float, ...` 在 numpy≥1.24 被删 → 把内建类型补回 `np`
+   后两条都写在 **`sitecustomize.py`**（环境内、`import` 时自动生效），**没有改任何上游源码**。
+
+2. **SAM3 首次运行被 triton 卡住两次**
+   - `fatal error: cuda.h: No such file` → 用 torch 自带的 `nvidia/cuda_runtime/include` 加到 `CPATH`
+   - `fatal error: stdatomic.h: No such file` → CentOS 7 的 **gcc 4.8.5 没有 C11 头**；而 triton 的 `driver.c` 只是 `#include` 了它、**并没调用任何 atomic API**，所以放了一个空实现头 `environments/compat/include/stdatomic.h` 到 `CPATH`。
+   之后 SAM3 正常加载（3.29 GB checkpoint）并跑完。
+
+## C. `arm_segmentation` 阶段：**首次真实跑通**（slot 15）
+
+```
+[run_stage] OK stage=arm_segmentation elapsed=70.5s peak_vram_gb=6.89
+```
+
+产出（官方 processor 自己写的）：`segmentation_processor/{masks_arm.npy, video_masks_arm.mkv, video_sam_arm.mkv}`
+
+**逐帧统计（`viz/arm_mask_stats.json`）**
+
+| 指标 | 值 |
+|---|---|
+| 帧数 | 117（与视频严格一致） |
+| 检出帧 / 空帧 | **117 / 0** |
+| 平均覆盖率 | **5.32 %** |
+| 最大覆盖率 | 10.85 % |
+
+**这是本阶段最重要的一个正面结果**：SAM3 用文本提示 `"person"`，在**渲染出来的 MANO 假手 + 手臂**上分割几乎完美（见 `media/arm_mask_contact_sheet.jpg`：上=原图、中=二值 mask、下=红色叠加）。两个值得记下来的细节：
+
+- 手臂从画面四边进入时，mask 沿手臂延伸，**没有在图像边界处断掉**；
+- **第 87 帧手正握着绿色瓶子，mask 只覆盖手，没有把瓶子一起吞掉** —— 这正是后续 inpainting 需要的"只擦手、留物体"的前提。
+
+也就是说：**"训练在真实人手的分割模型认不出仿真手"这个担心，对 SAM3 不成立**（至少对这只渲染手不成立）。
+
+## D. `hand` 阶段：仍未跑（唯一剩下的软件阻塞）
+
+现在还差 AnyHand/WiLoR 的权重与依赖：
+- WiLoR 权重 `wilor_final.ckpt`（2.56 GB）+ `detector.pt` 已在 Windows 侧下载完成，尚未上传；
+- WiLoR 的依赖（`ultralytics==8.1.34`、`xtcocotools`、`yacs`、`pytorch-lightning`、`hydra-core` 等）需要同样走"Windows 抓 wheel → 离线装"。
+- `hand_backend: anyhand` 不可用（缺包），要用 `hand_backend=wilor`。
+
+## E. 本轮新增/更新的文件
+
+| 文件 | 说明 |
+|---|---|
+| `environments/compat/include/stdatomic.h` | gcc 4.8.5 的 C11 头 shim（triton 只需要 include 通过） |
+| `scripts/ego2robot/viz_arm_mask.py` | SAM3 mask 的统计 + 叠加视频 + 三联对比图 |
+| `docs/phase2_report/media/arm_mask_*` | 本轮的可视化证据 |
+| `docs/stage_arm_seg4.log` | `arm_segmentation` 完整运行日志 |
+
+## F. 复现命令（本轮）
+
+```bash
+cd /scratch2/lijh/Human2Robot
+NV=environments/ego2robot/lib/python3.12/site-packages/nvidia/cuda_runtime
+export PYTHONNOUSERSITE=1 MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0
+export PATH=/scratch2/lijh/Human2Robot/environments/bin:$PATH
+export CPATH=$PWD/environments/compat/include:$PWD/$NV/include
+
+environments/ego2robot/bin/python scripts/ego2robot/run_stage.py \
+    --stage arm_segmentation \
+    --demo-dir outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34
+
+environments/ego2robot/bin/python scripts/ego2robot/viz_arm_mask.py \
+    --demo-dir outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34
+```
+
+> 注意：`CPATH` 里的 `stdatomic.h` shim 和 `nvidia/cuda_runtime/include` 是 **triton 能起来的前提**，漏了任意一个都会在 SAM3 加载之后崩掉。
 
