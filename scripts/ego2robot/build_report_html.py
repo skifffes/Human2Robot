@@ -44,6 +44,10 @@ MEDIA_FILES = [
     (os.path.join(SLOT, "viz", "arm_mask_contact_sheet.jpg"), "arm_mask_contact_sheet.jpg",
      "SAM3 手臂分割：上=原图 中=二值 mask 下=红色叠加（注意第 4 列手握着瓶子，瓶子没有被吞进 mask）"),
     (os.path.join(SLOT, "viz", "arm_mask_overlay.mp4"), "arm_mask_overlay.mp4", "SAM3 手臂 mask 逐帧叠加视频"),
+    (os.path.join(SLOT, "viz", "final_compare_sheet.jpg"), "final_compare_sheet.jpg",
+     "三行对比：上=原始人类视频，中=擦除人手（ProPainter），下=合成机器人（几乎看不到机器人）"),
+    (os.path.join(SLOT, "video_overlay_Panda_shoulders.mp4"), "robot_overlay_Panda.mp4",
+     "robot_inpaint 输出的合成视频（117 帧）"),
     (os.path.join(SLOT, "viz", "hand_overlay_sheet.jpg"), "hand_overlay_sheet.jpg",
      "WiLoR 手部检出（绿色=右手骨架）：第 1、4、5 帧直接漏检，第 2、3 帧骨架有偏移"),
 ]
@@ -311,6 +315,23 @@ def main() -> int:
  WiLoR（回归，训练于真人手）只有 51%，且深度尺度错约两个数量级、2D 质心偏 ~117 px。
  两个尺度比值互相不一致（4.3× vs 97×），说明重建本身不自洽，不是简单缩放能救。
  建议下一步先走 geometry-assisted 上界实验把后半条链跑通，不要在这里调阈值。
+</p>
+
+
+<h2>3.7 全流程首次跑通（pipeline success ✅ / visual success ❌）</h2>
+<div class="grid">
+ {media_block('final_compare_sheet.jpg')}
+</div>
+<div class="grid">
+ {media_block('robot_overlay_Panda.mp4')}
+</div>
+<p class="sub">
+ 7 个阶段全部跑完：depth_pose 10 s → hand 26 s → action 0.9 s → smoothing 2.2 s →
+ arm_segmentation 70 s → hand_inpaint 36 s → robot_inpaint 39 s，共 117 帧可解码视频。
+ <b>人手擦除质量意外地好</b>（中行：桌面纹理、篮子、瓶子都保留）；
+ 但<b>合成结果里几乎没有机器人</b>（下行只在画面上方有极小像素点）——
+ 这正是 WiLoR 把深度算大 ~97 倍、Panda 被渲染到几十米外的直接后果。
+ <code>[RobotInpaint] valid_rate=17.9%</code>（21/117 帧）。
 </p>
 
 <h2>4. 缺失环节（阻塞证据，非“未尝试”）</h2>

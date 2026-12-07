@@ -1,0 +1,166 @@
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.bool` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+2026-12-07 22:04:32,257 [INFO] OpenGL.acceleratesupport: No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+[run_stage] stage=robot_inpaint processor=RobotInpaintProcessor demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34
+Folders to process (0)
+[RobotInpaint] demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34 | robot=Panda | setup=shoulders
+[RobotInpaint] _initialize_robot: Panda (shoulders)
+  Camera: pos=[-0.01875684  0.01043206 -0.84190983], fov=71.3°
+  Intrinsics: fx=336.2 fy=334.3 pp=(0.0, 0.0)
+  Resolution: 640x480
+[MujocoTwinBimanualRobot] Panda | cam='zed' res=(480, 640) fov=71.3° fx=336.2 fy=334.3 pp=(0.0, 0.0)
+[BaseSearch] WARNING: left hand only 0 valid frames, treating as absent
+[BaseSearch] candidates  R: 1  L: 1
+  [BaseSearch] R independent: best=9.5342m (top-1)
+  [BaseSearch] Total: 1 indep + 0 joint
+[BaseSearch] Done. best_err=9.5342m  elapsed=4.4s
+[RobotInpaint] _initialize_robot: Panda (shoulders)
+  Camera: pos=[-0.01875684  0.01043206 -0.84190983], fov=71.3°
+  Intrinsics: fx=336.2 fy=334.3 pp=(0.0, 0.0)
+  Resolution: 640x480
+[MujocoTwinBimanualRobot] Panda | cam='zed' res=(480, 640) fov=71.3° fx=336.2 fy=334.3 pp=(0.0, 0.0)
+[DEBUG visualize_camera_consistency] cam_name=zed cam_id=0
+  cam_pos: [-0.01875684  0.01043206 -0.84190983]
+  cam_quat: [-0.00639532  0.99975369  0.01817063 -0.01102235]
+  cam_fovy: 71.34301594005565
+  cam_sensorsize: [0.0064 0.0048]
+  cam_intrinsic: [3.3624806e-03 3.3434606e-03 0.0000000e+00 1.5258789e-10]
+  cam_resolution: [640 480]
+  cam_xpos: [-0.01875684  0.01043206 -0.84190983]
+  cam_xmat: [[ 0.99909667  0.03619133 -0.02227168]
+ [ 0.0364733  -0.99925786  0.01238693]
+ [-0.02180685 -0.01318806 -0.99967522]]
+  offwidth: 1920
+  offheight: 1080
+  render size: 640x480
+[RobotInpaint] Saved debug_camera_consistency_Panda.png -> /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/debug_camera_consistency_Panda.png
+
+  [Warmup] warmup_state pos: R=[ 3.32020751e-03 -2.93522689e-01  7.82437562e+00], L=[10.25949998 10.          1.14349935]
+  [Warmup] Starting IK warmup for frame 0...
+  [Warmup] Home pos: R=[ 0.31473408 -0.40788925 18.23151775], L=[10.25949998 10.          1.14349935]
+  [Warmup] Running 20-step home->target transition...
+[DEBUG visualize_camera_consistency] cam_name=zed cam_id=0
+  cam_pos: [-0.01875684  0.01043206 -0.84190983]
+  cam_quat: [-0.00639532  0.99975369  0.01817063 -0.01102235]
+  cam_fovy: 71.34301594005565
+  cam_sensorsize: [0.0064 0.0048]
+  cam_intrinsic: [3.3624806e-03 3.3434606e-03 0.0000000e+00 1.5258789e-10]
+  cam_resolution: [640 480]
+  cam_xpos: [-0.01875684  0.01043206 -0.84190983]
+  cam_xmat: [[ 0.99909667  0.03619133 -0.02227168]
+ [ 0.0364733  -0.99925786  0.01238693]
+ [-0.02180685 -0.01318806 -0.99967522]]
+  offwidth: 1920
+  offheight: 1080
+  render size: 640x480
+[RobotInpaint] Saved debug_camera_consistency_Panda.png -> /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/debug_camera_consistency_Panda.png
+[RobotInpaint] Processing 117 frames...
+  [Home] left home_pos: [10.088 10.     1.326]
+  [Home] right home_pos: [ 0.38980366 -0.42790275 17.99343636]
+  [Frame 0/117] err_L=0.0000(raw=nan) err_R=0.0078(raw=nan) ori_L=0.000 ori_R=0.054
+  [Frame 1/117] err_L=0.0710(raw=nan) err_R=0.0078(raw=nan) ori_L=0.526 ori_R=0.054 [INVALID]
+  [Frame 4/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 7/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 10/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 13/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 16/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 17/117] err_L=0.0393(raw=nan) err_R=0.1934(raw=nan) ori_L=0.242 ori_R=1.102 [INVALID]
+  [Frame 18/117] err_L=0.1646(raw=nan) err_R=0.5479(raw=nan) ori_L=0.718 ori_R=1.702 [INVALID]
+  [Frame 19/117] err_L=0.1524(raw=nan) err_R=1.0979(raw=nan) ori_L=0.890 ori_R=1.609 [INVALID]
+  [Frame 20/117] err_L=0.1412(raw=nan) err_R=1.6980(raw=nan) ori_L=0.971 ori_R=1.340 [INVALID]
+  [Frame 21/117] err_L=0.1312(raw=nan) err_R=2.2873(raw=nan) ori_L=1.089 ori_R=1.038 [INVALID]
+  [Frame 22/117] err_L=0.1215(raw=nan) err_R=2.8416(raw=nan) ori_L=1.220 ori_R=0.835 [INVALID]
+  [Frame 23/117] err_L=0.1110(raw=nan) err_R=3.3742(raw=nan) ori_L=1.343 ori_R=0.719 [INVALID]
+  [Frame 24/117] err_L=0.1001(raw=nan) err_R=3.8960(raw=nan) ori_L=1.451 ori_R=0.652 [INVALID]
+  [Frame 25/117] err_L=0.0894(raw=nan) err_R=4.4126(raw=nan) ori_L=1.542 ori_R=0.610 [INVALID]
+  [Frame 26/117] err_L=0.0794(raw=nan) err_R=4.9268(raw=nan) ori_L=1.617 ori_R=0.578 [INVALID]
+  [Frame 27/117] err_L=0.0704(raw=nan) err_R=5.4397(raw=nan) ori_L=1.680 ori_R=0.551 [INVALID]
+  [Frame 28/117] err_L=0.0624(raw=nan) err_R=5.9523(raw=nan) ori_L=1.732 ori_R=0.524 [INVALID]
+  [Frame 29/117] err_L=0.0553(raw=nan) err_R=6.4653(raw=nan) ori_L=1.775 ori_R=0.492 [INVALID]
+  [Frame 30/117] err_L=0.0471(raw=nan) err_R=7.1933(raw=nan) ori_L=1.823 ori_R=0.727 [INVALID]
+  [Frame 31/117] err_L=0.0419(raw=nan) err_R=7.7820(raw=nan) ori_L=1.852 ori_R=0.429 [INVALID]
+  [Frame 32/117] err_L=0.0374(raw=nan) err_R=8.3258(raw=nan) ori_L=1.877 ori_R=0.513 [INVALID]
+  [Frame 33/117] err_L=0.0335(raw=nan) err_R=8.8717(raw=nan) ori_L=1.898 ori_R=0.596 [INVALID]
+  [Frame 34/117] err_L=0.0301(raw=nan) err_R=9.4197(raw=nan) ori_L=1.916 ori_R=0.667 [INVALID]
+  [Frame 35/117] err_L=0.0329(raw=nan) err_R=8.9813(raw=nan) ori_L=1.901 ori_R=0.663 [INVALID]
+  [Frame 36/117] err_L=0.0364(raw=nan) err_R=8.4786(raw=nan) ori_L=1.882 ori_R=0.656 [INVALID]
+  [Frame 37/117] err_L=0.0408(raw=nan) err_R=7.9433(raw=nan) ori_L=1.859 ori_R=0.651 [INVALID]
+  [Frame 38/117] err_L=0.0465(raw=nan) err_R=7.3374(raw=nan) ori_L=1.827 ori_R=0.649 [INVALID]
+  [Frame 39/117] err_L=0.0544(raw=nan) err_R=6.6270(raw=nan) ori_L=1.781 ori_R=0.648 [INVALID]
+  [Frame 40/117] err_L=0.0643(raw=nan) err_R=5.8875(raw=nan) ori_L=1.719 ori_R=0.650 [INVALID]
+  [Frame 41/117] err_L=0.0779(raw=nan) err_R=5.0506(raw=nan) ori_L=1.628 ori_R=0.659 [INVALID]
+  [Frame 42/117] err_L=0.0933(raw=nan) err_R=4.2366(raw=nan) ori_L=1.510 ori_R=0.738 [INVALID]
+  [Frame 43/117] err_L=0.1107(raw=nan) err_R=3.3194(raw=nan) ori_L=1.347 ori_R=0.999 [INVALID]
+  [Frame 44/117] err_L=0.1280(raw=nan) err_R=2.2346(raw=nan) ori_L=1.132 ori_R=1.092 [INVALID]
+  [Frame 45/117] err_L=0.1445(raw=nan) err_R=1.3834(raw=nan) ori_L=0.943 ori_R=0.717 [INVALID]
+  [Frame 46/117] err_L=0.1589(raw=nan) err_R=0.7031(raw=nan) ori_L=0.829 ori_R=0.653 [INVALID]
+  [Frame 47/117] err_L=0.1637(raw=nan) err_R=0.6653(raw=nan) ori_L=0.746 ori_R=1.234 [INVALID]
+  [Frame 49/117] err_L=0.0313(raw=nan) err_R=0.2559(raw=nan) ori_L=0.156 ori_R=0.331 [INVALID]
+  [Frame 50/117] err_L=0.1593(raw=nan) err_R=0.7305(raw=nan) ori_L=0.824 ori_R=0.485 [INVALID]
+  [Frame 51/117] err_L=0.1492(raw=nan) err_R=1.1976(raw=nan) ori_L=0.910 ori_R=0.516 [INVALID]
+  [Frame 52/117] err_L=0.1405(raw=nan) err_R=1.5869(raw=nan) ori_L=0.979 ori_R=0.509 [INVALID]
+  [Frame 53/117] err_L=0.1361(raw=nan) err_R=1.9271(raw=nan) ori_L=1.026 ori_R=0.502 [INVALID]
+  [Frame 54/117] err_L=0.1316(raw=nan) err_R=2.2193(raw=nan) ori_L=1.083 ori_R=0.480 [INVALID]
+  [Frame 55/117] err_L=0.1284(raw=nan) err_R=2.4094(raw=nan) ori_L=1.127 ori_R=0.486 [INVALID]
+  [Frame 56/117] err_L=0.1271(raw=nan) err_R=2.4938(raw=nan) ori_L=1.145 ori_R=0.516 [INVALID]
+  [Frame 57/117] err_L=0.1266(raw=nan) err_R=2.5286(raw=nan) ori_L=1.152 ori_R=0.545 [INVALID]
+  [Frame 58/117] err_L=0.1269(raw=nan) err_R=2.5202(raw=nan) ori_L=1.148 ori_R=0.571 [INVALID]
+  [Frame 59/117] err_L=0.1272(raw=nan) err_R=2.5100(raw=nan) ori_L=1.144 ori_R=0.590 [INVALID]
+  [Frame 60/117] err_L=0.1297(raw=nan) err_R=2.3776(raw=nan) ori_L=1.109 ori_R=0.590 [INVALID]
+  [Frame 61/117] err_L=0.1321(raw=nan) err_R=2.2530(raw=nan) ori_L=1.077 ori_R=0.586 [INVALID]
+  [Frame 62/117] err_L=0.1349(raw=nan) err_R=2.1059(raw=nan) ori_L=1.040 ori_R=0.579 [INVALID]
+  [Frame 63/117] err_L=0.1354(raw=nan) err_R=2.0821(raw=nan) ori_L=1.034 ori_R=0.580 [INVALID]
+  [Frame 64/117] err_L=0.1353(raw=nan) err_R=2.0868(raw=nan) ori_L=1.035 ori_R=0.581 [INVALID]
+  [Frame 65/117] err_L=0.1359(raw=nan) err_R=2.0549(raw=nan) ori_L=1.028 ori_R=0.577 [INVALID]
+  [Frame 66/117] err_L=0.1360(raw=nan) err_R=2.0497(raw=nan) ori_L=1.026 ori_R=0.573 [INVALID]
+  [Frame 67/117] err_L=0.1343(raw=nan) err_R=2.1409(raw=nan) ori_L=1.048 ori_R=0.574 [INVALID]
+  [Frame 68/117] err_L=0.1311(raw=nan) err_R=2.3117(raw=nan) ori_L=1.090 ori_R=0.586 [INVALID]
+  [Frame 69/117] err_L=0.1290(raw=nan) err_R=2.4216(raw=nan) ori_L=1.119 ori_R=0.586 [INVALID]
+  [Frame 70/117] err_L=0.1286(raw=nan) err_R=2.4434(raw=nan) ori_L=1.125 ori_R=0.568 [INVALID]
+  [Frame 71/117] err_L=0.1270(raw=nan) err_R=2.5238(raw=nan) ori_L=1.146 ori_R=0.553 [INVALID]
+  [Frame 72/117] err_L=0.1261(raw=nan) err_R=2.5705(raw=nan) ori_L=1.160 ori_R=0.524 [INVALID]
+  [Frame 73/117] err_L=0.1257(raw=nan) err_R=2.5864(raw=nan) ori_L=1.165 ori_R=0.481 [INVALID]
+  [Frame 74/117] err_L=0.1254(raw=nan) err_R=2.5905(raw=nan) ori_L=1.168 ori_R=0.432 [INVALID]
+  [Frame 75/117] err_L=0.1258(raw=nan) err_R=2.5644(raw=nan) ori_L=1.164 ori_R=0.378 [INVALID]
+  [Frame 76/117] err_L=0.1250(raw=nan) err_R=2.5887(raw=nan) ori_L=1.173 ori_R=0.332 [INVALID]
+  [Frame 77/117] err_L=0.1248(raw=nan) err_R=2.5738(raw=nan) ori_L=1.176 ori_R=0.289 [INVALID]
+  [Frame 78/117] err_L=0.1250(raw=nan) err_R=2.4818(raw=nan) ori_L=1.174 ori_R=0.277 [INVALID]
+  [Frame 79/117] err_L=0.1225(raw=nan) err_R=2.4026(raw=nan) ori_L=1.207 ori_R=0.555 [INVALID]
+  [Frame 80/117] err_L=0.1255(raw=nan) err_R=2.2428(raw=nan) ori_L=1.167 ori_R=0.664 [INVALID]
+  [Frame 81/117] err_L=0.1285(raw=nan) err_R=2.0648(raw=nan) ori_L=1.126 ori_R=0.684 [INVALID]
+  [Frame 82/117] err_L=0.1302(raw=nan) err_R=1.9656(raw=nan) ori_L=1.103 ori_R=0.729 [INVALID]
+  [Frame 83/117] err_L=0.1314(raw=nan) err_R=1.9076(raw=nan) ori_L=1.087 ori_R=0.806 [INVALID]
+  [Frame 84/117] err_L=0.1317(raw=nan) err_R=1.9741(raw=nan) ori_L=1.083 ori_R=0.922 [INVALID]
+  [Frame 85/117] err_L=0.1312(raw=nan) err_R=2.2100(raw=nan) ori_L=1.089 ori_R=0.951 [INVALID]
+  [Frame 86/117] err_L=0.1300(raw=nan) err_R=2.3394(raw=nan) ori_L=1.106 ori_R=1.028 [INVALID]
+  [Frame 87/117] err_L=0.1283(raw=nan) err_R=2.4447(raw=nan) ori_L=1.128 ori_R=1.015 [INVALID]
+  [Frame 88/117] err_L=0.1266(raw=nan) err_R=2.5549(raw=nan) ori_L=1.152 ori_R=1.001 [INVALID]
+  [Frame 89/117] err_L=0.1251(raw=nan) err_R=2.6501(raw=nan) ori_L=1.172 ori_R=1.006 [INVALID]
+  [Frame 90/117] err_L=0.1237(raw=nan) err_R=2.7385(raw=nan) ori_L=1.192 ori_R=1.026 [INVALID]
+  [Frame 91/117] err_L=0.1219(raw=nan) err_R=2.8344(raw=nan) ori_L=1.215 ori_R=1.025 [INVALID]
+  [Frame 92/117] err_L=0.1205(raw=nan) err_R=2.9108(raw=nan) ori_L=1.232 ori_R=1.032 [INVALID]
+  [Frame 93/117] err_L=0.1194(raw=nan) err_R=2.9735(raw=nan) ori_L=1.247 ori_R=1.039 [INVALID]
+  [Frame 94/117] err_L=0.1253(raw=nan) err_R=2.6213(raw=nan) ori_L=1.170 ori_R=1.139 [INVALID]
+  [Frame 95/117] err_L=0.1310(raw=nan) err_R=2.2173(raw=nan) ori_L=1.091 ori_R=0.955 [INVALID]
+  [Frame 96/117] err_L=0.1385(raw=nan) err_R=1.5355(raw=nan) ori_L=0.998 ori_R=0.385 [INVALID]
+  [Frame 97/117] err_L=0.1467(raw=nan) err_R=1.2535(raw=nan) ori_L=0.927 ori_R=0.502 [INVALID]
+  [Frame 98/117] err_L=0.1536(raw=nan) err_R=1.0009(raw=nan) ori_L=0.881 ori_R=0.623 [INVALID]
+  [Frame 99/117] err_L=0.1606(raw=nan) err_R=0.7529(raw=nan) ori_L=0.806 ori_R=0.752 [INVALID]
+  [Frame 100/117] err_L=0.1307(raw=nan) err_R=0.5097(raw=nan) ori_L=0.432 ori_R=0.870 [INVALID]
+  [Frame 101/117] err_L=0.0726(raw=nan) err_R=0.2859(raw=nan) ori_L=0.365 ori_R=0.899 [INVALID]
+  [Frame 102/117] err_L=0.0000(raw=nan) err_R=0.1301(raw=nan) ori_L=0.000 ori_R=0.679 [INVALID]
+  [Frame 103/117] err_L=0.0000(raw=nan) err_R=0.0577(raw=nan) ori_L=0.000 ori_R=0.312 [INVALID]
+  [Frame 106/117] err_L=0.0710(raw=nan) err_R=0.0045(raw=nan) ori_L=0.526 ori_R=0.010 [INVALID]
+  [Frame 109/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 112/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 115/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+[RobotInpaint] Frame summary: 21/117 valid (96 invalid: 96 tracking, 0 overlap)  valid_rate=17.9%
+[RobotInpaint] merge_short_valid_runs (min_run=8): L=25 R=1 frame=0 frames eroded
+[RobotInpaint] Saved overlay video (117 frames): /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/video_overlay_Panda_shoulders.mp4
+[RobotInpaint] Saved mask arrays: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/video_overlay_masks_Panda_shoulders.npz
+[RobotInpaint] Saved training data: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/training_data_Panda_shoulders.npz
+[run_stage] OK stage=robot_inpaint elapsed=39.2s peak_vram_gb=0.0

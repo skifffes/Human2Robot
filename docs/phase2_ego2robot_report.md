@@ -601,3 +601,67 @@ robot_inpaint     ⛔ 未尝试（依赖上一步）
 
 **另外要强调的是**：即使 `hand_inpaint` / `robot_inpaint` 跑通，按 §D 的诊断（手部检出 51%、深度尺度错 ~97×），`robot_inpaint` 拿到的 retargeting 轨迹本身是不可信的。所以**先把 `hand` 的问题解决，比让最后两步"能跑出视频"更有意义**——否则只会得到一个"形式上有视频、交互完全错位"的结果，属于典型的假成功。
 
+## J. 全流程首次跑通：`hand_inpaint` + `robot_inpaint` ✅（pipeline success）
+
+拿到正确的 ProPainter 权重后（HF 镜像 `camenduru/ProPainter`，见下），最后两个阶段也跑通了 ——
+**这是 Ego2Robot 在 LIBERO-Ego 上第一次端到端跑完**。
+
+| 阶段 | 结果 | 耗时 | 峰值显存 |
+|---|---|---|---|
+| `hand_inpaint` | ✅ | **36.1 s** | 7.14 GB |
+| `robot_inpaint` | ✅ | **39.2 s** | — (MuJoCo, CPU/EGL) |
+
+产出：
+- `inpaint_processor/video_human_inpaint.mp4` —— **擦除人手后的背景视频**
+- `video_overlay_Panda_shoulders.mp4` —— 合成后的机器人视频（117 帧）
+- `video_overlay_masks_Panda_shoulders.npz`、`training_data_Panda_shoulders.npz`
+
+**ProPainter 权重的正确来源**（之前找错的重点记录）：
+官方 README 里那个 Google Drive 链接指向的是 DAVIS `dataset_masks`，不是权重。
+实际可用的是 HuggingFace 镜像 **`camenduru/ProPainter`**，里面有正好三个文件：
+`ProPainter.pth` (150.5 MB)、`raft-things.pth` (20.1 MB)、`recurrent_flow_completion.pth` (19.4 MB)。
+放到 `third_party/ProPainter/weights/` 即可。
+
+## K. 三级成功状态的判定（prompt §8）
+
+| 状态 | 结论 | 依据 |
+|---|---|---|
+| **1. Pipeline success** | ✅ **达成** | 全部 7 个阶段跑完并生成 117 帧可解码视频 |
+| **2. Visual success** | ❌ **未达成** | 见 `media/final_compare_sheet.jpg`：第 3 行（合成结果）**几乎看不到机器人** |
+| **3. Interaction consistency** | ❌ **未达成** | 机器人根本没落到桌面上，谈不上接触 |
+
+### 图像证据说明了什么（三行对比图）
+
+`media/final_compare_sheet.jpg` 每一行是同一帧，**上=原始人类视频，中=擦除人手后，下=合成机器人视频**：
+
+- **中行（hand_inpaint）质量意外地好**：手和手臂被干净擦除，桌面纹理、篮子、瓶子、阴影都保留；
+  ProPainter 在这个"仿真场景 + 大面积手臂"的输入上没有出现明显涂抹或拖影。
+- **下行（robot_inpaint）几乎没有机器人**：只在第 3、4 列画面上方能看到几个**极小的白色像素点**。
+
+这几个白点正好印证了 §D 的诊断：WiLoR 把手的深度算成了 **~97 倍于真值**（GT 手距相机 0.49 m → WiLoR 给出 ~48 m）。
+Retargeting 用的是这个错误位置，于是 Panda 被渲染到了**离相机几十米之外**，在 640×480 里只剩下几个像素。
+日志也对得上：
+
+```
+[RobotInpaint] Frame summary: 21/117 valid (96 invalid: 96 tracking, 0 overlap) valid_rate=17.9%
+```
+
+117 帧里只有 21 帧勉强"有效"，96 帧因为跟踪不可信被丢弃。
+
+### 所以结论是
+
+> **环境问题已经完全排除**（7 个阶段全部跑得起来，模型权重全部到位）；
+> **失败点单一且明确**：`hand` 阶段对渲染 MANO 手的三维重建不可用，误差一路传导到最后，
+> 把一个本该"人变机器人"的任务变成了"人手被擦掉、机器人在画面外"。
+
+只把 `hand` 换掉（用 LIBERO-Ego 的标注做 geometry-assisted 上界实验）就能立刻验证后面 4 个阶段本身是否正常 ——
+这是下一步最该做的事，而不是继续调 WiLoR 阈值。
+
+## L. 本轮追加文件
+
+| 文件 | 说明 |
+|---|---|
+| `docs/phase2_report/media/final_compare_sheet.jpg` | **原图 / 擦除人手 / 合成机器人** 三行对比（本阶段最关键的证据图） |
+| `docs/phase2_report/media/robot_overlay_Panda.mp4` | 合成的机器人视频（117 帧） |
+| `docs/stage_robot_inpaint2.log` | `robot_inpaint` 完整日志（含 valid_rate） |
+

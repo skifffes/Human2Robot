@@ -113,6 +113,23 @@
  建议下一步先走 geometry-assisted 上界实验把后半条链跑通，不要在这里调阈值。
 </p>
 
+
+<h2>3.7 全流程首次跑通（pipeline success ✅ / visual success ❌）</h2>
+<div class="grid">
+ <figure><a href="media/final_compare_sheet.jpg" target="_blank"><img src="media/final_compare_sheet.jpg" /></a><figcaption>三行对比：上=原始人类视频，中=擦除人手（ProPainter），下=合成机器人（几乎看不到机器人）</figcaption></figure>
+</div>
+<div class="grid">
+ <figure><video src="media/robot_overlay_Panda.mp4" controls loop muted playsinline></video><figcaption>robot_inpaint 输出的合成视频（117 帧）</figcaption></figure>
+</div>
+<p class="sub">
+ 7 个阶段全部跑完：depth_pose 10 s → hand 26 s → action 0.9 s → smoothing 2.2 s →
+ arm_segmentation 70 s → hand_inpaint 36 s → robot_inpaint 39 s，共 117 帧可解码视频。
+ <b>人手擦除质量意外地好</b>（中行：桌面纹理、篮子、瓶子都保留）；
+ 但<b>合成结果里几乎没有机器人</b>（下行只在画面上方有极小像素点）——
+ 这正是 WiLoR 把深度算大 ~97 倍、Panda 被渲染到几十米外的直接后果。
+ <code>[RobotInpaint] valid_rate=17.9%</code>（21/117 帧）。
+</p>
+
 <h2>4. 缺失环节（阻塞证据，非“未尝试”）</h2>
 <div class="grid">
  <figure><div class="missing">手部擦除后的背景视频（hand_inpaint）<br>未生成：ProPainter 权重托管在 Google Drive，且其上游 arm_segmentation 不通</div></figure>
