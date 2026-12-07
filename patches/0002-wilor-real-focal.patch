@@ -1,0 +1,13 @@
+--- /tmp/before_focal.py	2026-12-07 22:35:11.781385465 +0800
++++ repositories/ego2robot/ego2robot/models/wilor_wrapper.py	2026-12-07 22:35:11.816385354 +0800
+@@ -164,7 +164,9 @@
+                     img_h = batch['img_size'][n][1].cpu().item()
+                     model_focal = self._model_cfg.EXTRA.FOCAL_LENGTH
+                     model_img_size = self._model_cfg.MODEL.IMAGE_SIZE
+-                    scaled_focal = model_focal / model_img_size * max(img_w, img_h)
++                    # PHASE-2B FIX: cam_crop_to_full() expects the REAL camera focal (its 5000 default is an MTC placeholder).
++                    # Passing WiLoRs virtual 5000/256*max(W,H)=12500 px inflated tz by 12500/335.3=37.3x.
++                    scaled_focal = float(focal_length)
+                     if self._scaled_focal is None:
+                         self._scaled_focal = scaled_focal
+                     cam_t_full = cam_crop_to_full(

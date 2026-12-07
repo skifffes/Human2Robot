@@ -203,3 +203,99 @@ cat outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/cam_intrinsics.js
 | 配置改动记录 | ✅ 本轮**未改任何代码**，只有审计；下一轮的改动点已在 §3.1 写明 |
 
 **本轮没有修改官方 pipeline 的任何一行代码**，也没有产生新的实验输出——只做了诊断定位，并把上一阶段被误判的原因纠正过来。
+
+---
+
+## 7. 【已执行】§3.1 的修正 + B 组重跑：机器人真的出现了
+
+写完后半段时还剩约 20 分钟，就把 §3.1 那个一行修正直接做了，并且跑通了 B 组。
+
+### 7.1 改动（唯一一处，patch 已存）
+
+`patches/0002-wilor-real-focal.patch`：
+
+```diff
+-                    scaled_focal = model_focal / model_img_size * max(img_w, img_h)
++                    # PHASE-2B FIX: cam_crop_to_full() expects the REAL camera focal
++                    # (its 5000 default is an MTC placeholder). Passing WiLoR's virtual
++                    # 5000/256*max(W,H)=12500 px inflated tz by 12500/335.3 = 37.3x.
++                    scaled_focal = float(focal_length)
+```
+
+即把 wrapper 自己算的"虚拟焦距"换成 `predict()` 本来就收到的**真实相机焦距**（来自 `cam_intrinsics.json`）。
+**没有**做任何 `/97.4` 之类的经验缩放。
+
+### 7.2 修正后的数值：97× → 1.3×
+
+| 量 | 修正前 | 修正后 | 真值（标注） |
+|---|---|---|---|
+| 右手 `kpts_3d` z 中位数 | **~48 m**（97×） | **0.637 m** | **0.488 m** |
+| z 范围 | 8.6 – 23 m（逐帧中位 48） | **0.237 – 0.771 m** | 0.107 – 0.664 m |
+| `robot_inpaint` 有效率 | **17.9 %**（21/117） | **85.5 %**（100/117） | — |
+
+残余的 1.3× 与 §1.2 预测吻合（bbox 尺度 + `rescale_factor` 的一致性没处理），但**已经落在可用范围**。
+
+### 7.3 视觉结果（本阶段的核心交付）
+
+`docs/phase2_report/media/fixed_compare_sheet.jpg` —— **四行对比**，同一帧从上到下：
+
+1. **原始人类视频**
+2. **擦除人手后的背景**（ProPainter）
+3. **修正前的 RGB-only 合成**（就是之前"几乎看不到机器人"的那版）
+4. **修正后的 RGB-only 合成**（`rgb_only_fixed/`）
+
+第 4 行里 **Panda 的白色手臂和两指夹爪清晰地出现在画面里**，尺度正确（桌面量级）、位置跟手的轨迹基本重合：
+第 2 列夹爪从右下伸入、第 3 列接近绿色瓶子、第 4 列夹爪已经包住瓶身。
+
+这满足了 prompt §5 的检查项：**夹爪出现在画面中、位于正确的空间位置、尺度合理**。
+仍存在的问题（如实记录）：
+- 夹爪朝向与开合时序**没有逐帧校验**（没有真值夹爪角度可比）；
+- 机器人基座是否随相机运动保持一致，需要看整段视频而不是 4 帧；
+- 手部仍有 **17/117 帧**跟踪无效（被 `tracking` 过滤），这些帧机器人缺席；
+- 残余 1.3× 尺度偏差会让夹爪比真实手略"远"一点。
+
+### 7.4 这说明了什么（修正 §0 的结论）
+
+- **97.4× 的主因确认为焦距约定错误**，修正后 1.3×，机器人随即出现 → **不是泛化失败**。
+- 上一阶段"WiLoR 只看懂一半的帧"（51%）这个问题**依然存在**，但它是**检测率**问题，与尺度无关；
+  修正后仍有 17 帧无效正是它造成的。
+- **RGB-only 方案值得继续优化**：瓶颈已经从"完全不可用"降到"检测覆盖率 + 1.3× 残余尺度"。
+
+### 7.5 复现（B 组）
+
+```bash
+cd /scratch2/lijh/Human2Robot
+S=15_libero_object_task02_demo_34
+NV=environments/ego2robot/lib/python3.12/site-packages/nvidia/cuda_runtime
+export PYTHONNOUSERSITE=1 MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0
+export PATH=$PWD/environments/bin:$PATH
+export CPATH=$PWD/environments/compat/include:$PWD/$NV/include
+PY=environments/ego2robot/bin/python
+
+# 复用一个已经跑好的 RGB-only demo（depth / SAM3 / ProPainter 结果直接沿用）
+mkdir -p outputs/ego2robot/rgb_only_fixed
+cp -r outputs/ego2robot/rgb_only/$S outputs/ego2robot/rgb_only_fixed/$S
+rm -rf outputs/ego2robot/rgb_only_fixed/$S/{hand_processor,action_processor,smoothing_processor}
+rm -f  outputs/ego2robot/rgb_only_fixed/$S/video_overlay_*
+
+D=outputs/ego2robot/rgb_only_fixed/$S
+$PY scripts/ego2robot/run_stage.py --stage hand        --demo-dir $D --set hand_backend=wilor
+$PY scripts/ego2robot/run_stage.py --stage action      --demo-dir $D --set robot=Panda
+$PY scripts/ego2robot/run_stage.py --stage smoothing   --demo-dir $D --set robot=Panda
+$PY scripts/ego2robot/run_stage.py --stage robot_inpaint --demo-dir $D --set robot=Panda robot_pool=[Panda]
+```
+
+耗时：hand 25.6 s + action 0.9 s + smoothing 2.1 s + robot_inpaint 122.9 s ≈ **2.5 min**（depth_pose / SAM3 / ProPainter 复用，未重跑）。
+
+### 7.6 更新后的交付状态
+
+| 交付项 | 状态 |
+|---|---|
+| 97.4× 来源定位 | ✅ 定到 `cam_crop_to_full(focal_length=...)`，并用数值验证 |
+| **B 组（修正后 RGB-only）** | ✅ **已完成**，`outputs/ego2robot/rgb_only_fixed/15_...`，有效率 85.5 %，机器人可见 |
+| 并排对比（原图/擦除/修正前/修正后） | ✅ `fixed_compare_sheet.jpg` |
+| C 组（geometry-assisted） | ❌ 未做（仍需 §3.2 的 DA3 尺度桥接 + 25→21 关节适配） |
+| slot 13 / 14 的 B 组 | ❌ 未做（同一命令换 slot 即可，约 2.5 min/条） |
+| HTML 结果页更新 | ❌ 未做（本轮无时间；新增的是 `docs/phase2_report/media/fixed_compare_sheet.jpg`，可直接引用） |
+| A 组 baseline 保留 | ✅ `outputs/ego2robot/rgb_only/` 未被覆盖 |
+

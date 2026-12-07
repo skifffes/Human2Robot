@@ -1,0 +1,132 @@
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.bool` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+[run_stage] stage=hand processor=HandProcessor demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34
+2026-12-07 22:35:41,026 [INFO] ego2robot.processors.base_processor: Loaded calibration for ACone from /scratch2/lijh/Human2Robot/repositories/ego2robot/configs/calibration/acone.json
+2026-12-07 22:35:41,244 [INFO] ego2robot.processors.hand_processor: [hand] 117 frames, 640x480, fx=336.2 fy=334.3 cx=320.0 cy=240.0
+2026-12-07 22:35:42,666 [INFO] OpenGL.acceleratesupport: No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+2026-12-07 22:35:50,204 [INFO] ego2robot.models.wilor_wrapper: Loading WiLoR from /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/pretrained_models/wilor_final.ckpt
+2026-12-07 22:35:52,094 [INFO] pytorch_lightning.utilities.migration.utils: Lightning automatically upgraded your loaded checkpoint from v1.8.1 to v2.6.6. To apply the upgrade to your files permanently, run `python -m pytorch_lightning.utilities.upgrade_checkpoint pretrained_models/wilor_final.ckpt`
+2026-12-07 22:35:58,557 [INFO] ego2robot.models.wilor_wrapper: Loading YOLO detector from /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/pretrained_models/detector.pt
+/scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/wilor/utils/geometry.py:61: UserWarning: Using torch.cross without specifying the dim arg is deprecated.
+Please either pass the dim explicitly or simply use torch.linalg.cross.
+The default value of dim will change to agree with that of linalg.cross in a future release. (Triggered internally at /pytorch/aten/src/ATen/native/Cross.cpp:62.)
+  b3 = torch.cross(b1, b2)
+2026-12-07 22:36:05,753 [INFO] ego2robot.processors.hand_processor: [hand] left: 23/117 = 20% < 30%, marking as undetected
+2026-12-07 22:36:06,634 [INFO] ego2robot.processors.hand_processor: [hand] overlay video: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34/hand_processor/video_hand_overlay.mp4
+2026-12-07 22:36:06,653 [INFO] ego2robot.processors.hand_processor: [hand] saved to /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34/hand_processor
+Folders to process (0)
+Loading  /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/pretrained_models/wilor_final.ckpt
+WARNING: You are using a MANO model, with only 10 shape coefficients.
+[run_stage] OK stage=hand elapsed=25.6s peak_vram_gb=2.81
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.bool` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+[run_stage] stage=action processor=ActionProcessor demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34
+Folders to process (0)
+[run_stage] OK stage=action elapsed=0.9s peak_vram_gb=0.0
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.bool` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+[run_stage] stage=smoothing processor=SmoothingProcessor demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34
+Folders to process (0)
+[run_stage] OK stage=smoothing elapsed=2.1s peak_vram_gb=0.0
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.bool` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+2026-12-07 22:36:20,909 [INFO] OpenGL.acceleratesupport: No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+[run_stage] stage=robot_inpaint processor=RobotInpaintProcessor demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34
+Folders to process (0)
+[RobotInpaint] demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34 | robot=Panda | setup=shoulders
+[RobotInpaint] _initialize_robot: Panda (shoulders)
+  Camera: pos=[-0.01875684  0.01043206 -0.84190983], fov=71.3°
+  Intrinsics: fx=336.2 fy=334.3 pp=(0.0, 0.0)
+  Resolution: 640x480
+[MujocoTwinBimanualRobot] Panda | cam='zed' res=(480, 640) fov=71.3° fx=336.2 fy=334.3 pp=(0.0, 0.0)
+[BaseSearch] WARNING: left hand only 0 valid frames, treating as absent
+[BaseSearch] candidates  R: 50  L: 1
+  [BaseSearch] R independent: best=0.0000m (top-5)
+  [BaseSearch] Total: 50 indep + 0 joint
+[BaseSearch] Done. best_err=0.0000m  elapsed=86.5s
+[RobotInpaint] _initialize_robot: Panda (shoulders)
+  Camera: pos=[-0.01875684  0.01043206 -0.84190983], fov=71.3°
+  Intrinsics: fx=336.2 fy=334.3 pp=(0.0, 0.0)
+  Resolution: 640x480
+[MujocoTwinBimanualRobot] Panda | cam='zed' res=(480, 640) fov=71.3° fx=336.2 fy=334.3 pp=(0.0, 0.0)
+[DEBUG visualize_camera_consistency] cam_name=zed cam_id=0
+  cam_pos: [-0.01875684  0.01043206 -0.84190983]
+  cam_quat: [-0.00639532  0.99975369  0.01817063 -0.01102235]
+  cam_fovy: 71.34301594005565
+  cam_sensorsize: [0.0064 0.0048]
+  cam_intrinsic: [3.3624806e-03 3.3434606e-03 0.0000000e+00 1.5258789e-10]
+  cam_resolution: [640 480]
+  cam_xpos: [-0.01875684  0.01043206 -0.84190983]
+  cam_xmat: [[ 0.99909667  0.03619133 -0.02227168]
+ [ 0.0364733  -0.99925786  0.01238693]
+ [-0.02180685 -0.01318806 -0.99967522]]
+  offwidth: 1920
+  offheight: 1080
+  render size: 640x480
+[RobotInpaint] Saved debug_camera_consistency_Panda.png -> /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34/debug_camera_consistency_Panda.png
+
+  [Warmup] warmup_state pos: R=[-0.05797216  0.05184203 -0.53511807], L=[10.25949998 10.          1.14349935]
+  [Warmup] Starting IK warmup for frame 0...
+  [Warmup] Home pos: R=[ 0.21137154  0.13192414 -0.7828599 ], L=[10.25949998 10.          1.14349935]
+  [Warmup] Running 20-step home->target transition...
+[DEBUG visualize_camera_consistency] cam_name=zed cam_id=0
+  cam_pos: [-0.01875684  0.01043206 -0.84190983]
+  cam_quat: [-0.00639532  0.99975369  0.01817063 -0.01102235]
+  cam_fovy: 71.34301594005565
+  cam_sensorsize: [0.0064 0.0048]
+  cam_intrinsic: [3.3624806e-03 3.3434606e-03 0.0000000e+00 1.5258789e-10]
+  cam_resolution: [640 480]
+  cam_xpos: [-0.01875684  0.01043206 -0.84190983]
+  cam_xmat: [[ 0.99909667  0.03619133 -0.02227168]
+ [ 0.0364733  -0.99925786  0.01238693]
+ [-0.02180685 -0.01318806 -0.99967522]]
+  offwidth: 1920
+  offheight: 1080
+  render size: 640x480
+[RobotInpaint] Saved debug_camera_consistency_Panda.png -> /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34/debug_camera_consistency_Panda.png
+[RobotInpaint] Processing 117 frames...
+  [Home] left home_pos: [10.088 10.     1.326]
+  [Home] right home_pos: [ 0.29400086  0.10914202 -1.01817268]
+  [Frame 0/117] err_L=0.0485(raw=nan) err_R=0.1251(raw=nan) ori_L=0.260 ori_R=1.696 [INVALID]
+  [Frame 3/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 6/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 9/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 12/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 15/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 18/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 21/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 24/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 27/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 30/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 33/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 50/117] err_L=0.1375(raw=nan) err_R=0.0000(raw=nan) ori_L=1.764 ori_R=0.000
+  [Frame 100/117] err_L=0.0000(raw=nan) err_R=0.0235(raw=nan) ori_L=2.094 ori_R=0.274
+  [Frame 102/117] err_L=0.0000(raw=nan) err_R=0.0689(raw=nan) ori_L=2.094 ori_R=0.790 [INVALID]
+  [Frame 105/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 108/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 111/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+  [Frame 114/117] err_L=0.0710(raw=nan) err_R=0.0000(raw=nan) ori_L=0.526 ori_R=0.000 [INVALID]
+[RobotInpaint] Frame summary: 100/117 valid (17 invalid: 17 tracking, 0 overlap)  valid_rate=85.5%
+[RobotInpaint] merge_short_valid_runs (min_run=8): L=35 R=0 frame=0 frames eroded
+[RobotInpaint] Saved overlay video (117 frames): /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34/video_overlay_Panda_shoulders.mp4
+[RobotInpaint] Saved mask arrays: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34/video_overlay_masks_Panda_shoulders.npz
+[RobotInpaint] Saved training data: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only_fixed/15_libero_object_task02_demo_34/training_data_Panda_shoulders.npz
+[run_stage] OK stage=robot_inpaint elapsed=122.9s peak_vram_gb=0.0
