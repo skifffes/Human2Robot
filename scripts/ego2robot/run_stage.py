@@ -32,6 +32,40 @@ for p in (REPO, os.path.join(THIRD_PARTY, "depth-anything-3", "src")):
         sys.path.insert(0, p)
 
 
+def _patch_torch_load() -> None:
+    """torch >= 2.6 defaults ``torch.load(weights_only=True)``.
+
+    ultralytics 8.1.34 (the version WiLoR pins) calls ``torch.load`` without that
+    argument, so loading the official WiLoR hand detector raises
+    ``UnpicklingError: Weights only load failed ... PoseModel was not an allowed
+    global``.  Every checkpoint this project loads is either an official release
+    (WiLoR / SAM 3 / DA3) or one we produced ourselves, and they live on our own
+    disk, so restoring the previous default here is the minimal fix -- it touches
+    neither torch's defaults globally nor any upstream source file.
+    """
+    try:
+        import functools
+
+        import torch
+
+        if getattr(torch.load, "_liberop2_patched", False):
+            return
+        orig = torch.load
+
+        @functools.wraps(orig)
+        def load(*a, **kw):
+            kw.setdefault("weights_only", False)
+            return orig(*a, **kw)
+
+        load._liberop2_patched = True
+        torch.load = load
+    except Exception:  # noqa: BLE001 - never let the shim break a stage
+        pass
+
+
+_patch_torch_load()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True, help="stage name, e.g. depth_pose / hand / arm_segmentation")

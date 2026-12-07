@@ -1,0 +1,26 @@
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.bool` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+[run_stage] stage=hand processor=HandProcessor demo=/scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34
+2026-12-07 21:40:29,086 [INFO] ego2robot.processors.base_processor: Loaded calibration for ACone from /scratch2/lijh/Human2Robot/repositories/ego2robot/configs/calibration/acone.json
+2026-12-07 21:40:29,303 [INFO] ego2robot.processors.hand_processor: [hand] 117 frames, 640x480, fx=336.2 fy=334.3 cx=320.0 cy=240.0
+2026-12-07 21:40:30,728 [INFO] OpenGL.acceleratesupport: No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+/scratch2/lijh/Human2Robot/environments/ego2robot/lib/python3.12/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+2026-12-07 21:40:38,646 [INFO] ego2robot.models.wilor_wrapper: Loading WiLoR from /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/pretrained_models/wilor_final.ckpt
+2026-12-07 21:40:40,570 [INFO] pytorch_lightning.utilities.migration.utils: Lightning automatically upgraded your loaded checkpoint from v1.8.1 to v2.6.6. To apply the upgrade to your files permanently, run `python -m pytorch_lightning.utilities.upgrade_checkpoint pretrained_models/wilor_final.ckpt`
+2026-12-07 21:40:47,029 [INFO] ego2robot.models.wilor_wrapper: Loading YOLO detector from /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/pretrained_models/detector.pt
+/scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/wilor/utils/geometry.py:61: UserWarning: Using torch.cross without specifying the dim arg is deprecated.
+Please either pass the dim explicitly or simply use torch.linalg.cross.
+The default value of dim will change to agree with that of linalg.cross in a future release. (Triggered internally at /pytorch/aten/src/ATen/native/Cross.cpp:62.)
+  b3 = torch.cross(b1, b2)
+2026-12-07 21:40:54,485 [INFO] ego2robot.processors.hand_processor: [hand] left: 23/117 = 20% < 30%, marking as undetected
+2026-12-07 21:40:55,407 [INFO] ego2robot.processors.hand_processor: [hand] overlay video: /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/hand_processor/video_hand_overlay.mp4
+2026-12-07 21:40:55,439 [INFO] ego2robot.processors.hand_processor: [hand] saved to /scratch2/lijh/Human2Robot/outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/hand_processor
+Folders to process (0)
+Loading  /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/WiLoR/pretrained_models/wilor_final.ckpt
+WARNING: You are using a MANO model, with only 10 shape coefficients.
+[run_stage] OK stage=hand elapsed=26.4s peak_vram_gb=2.81

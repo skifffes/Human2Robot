@@ -44,6 +44,8 @@ MEDIA_FILES = [
     (os.path.join(SLOT, "viz", "arm_mask_contact_sheet.jpg"), "arm_mask_contact_sheet.jpg",
      "SAM3 手臂分割：上=原图 中=二值 mask 下=红色叠加（注意第 4 列手握着瓶子，瓶子没有被吞进 mask）"),
     (os.path.join(SLOT, "viz", "arm_mask_overlay.mp4"), "arm_mask_overlay.mp4", "SAM3 手臂 mask 逐帧叠加视频"),
+    (os.path.join(SLOT, "viz", "hand_overlay_sheet.jpg"), "hand_overlay_sheet.jpg",
+     "WiLoR 手部检出（绿色=右手骨架）：第 1、4、5 帧直接漏检，第 2、3 帧骨架有偏移"),
 ]
 
 
@@ -172,6 +174,30 @@ def main() -> int:
                 v = ("%.2f%%" % (v * 100)) if "coverage" in k else round(v, 4)
             arm_rows += f"<tr><td>{label}</td><td>{v}</td></tr>"
 
+    # ---- hand stage stats + geometry-assisted diagnostic ----
+    hand = jload(os.path.join(SLOT, "viz", "hand_stats.json"), {})
+    hdiag = jload(os.path.join(SLOT, "asserts_diag", "hand_diag_right.json"), {})
+    hand_rows = ""
+    if hand:
+        for side in ("right", "left"):
+            s = hand.get(side, {})
+            if not s.get("exists"):
+                continue
+            det = s.get("detected_frames", 0)
+            tot = s.get("total_frames", 0)
+            pct = (100.0 * det / tot) if tot else 0.0
+            hand_rows += f"<tr><td>{side}</td><td>{det}/{tot}</td><td>{pct:.1f}%</td></tr>"
+    diag_rows = ""
+    if hdiag:
+        cd = hdiag.get("centroid_dist_px") or {}
+        br = hdiag.get("bbox_diag_ratio") or {}
+        zs = hdiag.get("depth_scale_factor_wilor_over_gt") or {}
+        diag_rows = (
+            f"<tr><td>2D 质心误差</td><td>中位 <b>{cd.get('median')}</b> px（均值 {cd.get('mean')}, p90 {cd.get('p90')}）</td></tr>"
+            f"<tr><td>bbox 对角线比（WiLoR/GT）</td><td>中位 <b>{br.get('median')}</b></td></tr>"
+            f"<tr><td>深度尺度比（WiLoR/GT）</td><td>中位 <b>{zs.get('median')}×</b>（{zs.get('min')} – {zs.get('max')}）</td></tr>"
+        )
+
     page = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>Phase 2 — Ego2Robot on LIBERO-Ego</title>
@@ -257,6 +283,34 @@ def main() -> int:
 <p class="sub">
  <b>结论：</b>"训练在真实人手上的分割模型认不出仿真手"这个担心，对 SAM3 <b>不成立</b> ——
  117/117 帧全部检出，且手握住瓶子时 mask 只覆盖手、没有吞掉物体，正好满足后续 inpainting "只擦手、留物体"的前提。
+</p>
+
+
+<h2>3.6 WiLoR 手部重建（hand，官方阶段）—— 结论：不可用</h2>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+ <figure>
+  <table>
+   <tr><th>手</th><th>检出帧</th><th>比例</th></tr>
+   {hand_rows}
+  </table>
+  <figcaption>slot 15 是右手任务。左手原始 20% 低于官方 30% 阈值，被标记为 undetected。</figcaption>
+ </figure>
+ <figure>
+  <table>
+   <tr><th>geometry-assisted 诊断（右手 60 个可比帧）</th><th>值</th></tr>
+   {diag_rows}
+  </table>
+  <figcaption>RGB-only 结果已落盘后才做比对，标注只用于评估，未参与推理。GT 相机系 z 中位 0.488 m、93.5% 关节落在画面内，说明投影链路可信。</figcaption>
+ </figure>
+</div>
+<div class="grid">
+ {media_block('hand_overlay_sheet.jpg')}
+</div>
+<p class="sub">
+ <b>定性：模型泛化问题，不是环境问题。</b>同一个渲染手上，SAM3（分割）117/117 全中，
+ WiLoR（回归，训练于真人手）只有 51%，且深度尺度错约两个数量级、2D 质心偏 ~117 px。
+ 两个尺度比值互相不一致（4.3× vs 97×），说明重建本身不自洽，不是简单缩放能救。
+ 建议下一步先走 geometry-assisted 上界实验把后半条链跑通，不要在这里调阈值。
 </p>
 
 <h2>4. 缺失环节（阻塞证据，非“未尝试”）</h2>

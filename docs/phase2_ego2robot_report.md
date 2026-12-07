@@ -455,3 +455,122 @@ environments/ego2robot/bin/python scripts/ego2robot/viz_arm_mask.py \
 
 > 注意：`CPATH` 里的 `stdatomic.h` shim 和 `nvidia/cuda_runtime/include` 是 **triton 能起来的前提**，漏了任意一个都会在 SAM3 加载之后崩掉。
 
+---
+
+# 附二：2026-12-07 续作（`hand` 阶段首次跑通）
+
+`arm_segmentation` 通了之后，剩下唯一阻塞就是 `hand`。今天把它跑起来了，**并且得到了一个很明确的、不太好的结论**。
+
+## A. 为什么只能走 WiLoR
+
+`hand_backend: anyhand` 这条路确认走不通：AnyHand 仓库里没有可安装的 `anyhand` 包，
+`HaMeR/`、`WiLoR/` 都是**未拉取的子模块空目录**（`prepare_wilor.sh` 才去 clone）。
+所以改用官方支持的另一个后端 `hand_backend=wilor`，它直接调 `WiLoRWrapper`。
+
+## B. 权重与依赖（全部离线中继）
+
+| 文件 | 大小 | 校验 |
+|---|---|---|
+| `wilor_final.ckpt` | 2,564,989,533 B | sha256 `3e97aafc7dd08d88…`，与本地一致 |
+| `detector.pt` | 53,582,271 B | — |
+
+依赖仍走"Windows 抓 wheel → scp → `pip install --no-index`"：`ultralytics==8.1.34`、`pytorch-lightning`、`torchmetrics`、`yacs`、`pyrender`、`pyglet`、`freetype-py`、`webdataset`、`pyrootutils`、`submitit`、`colorlog`、`termcolor`、`requests`、`urllib3`、`charset-normalizer`、`py-cpuinfo`、`dill`。
+
+路上又修了两个**兼容性坑**（都不是改模型）：
+
+1. **`torch.load` 默认值变了**：torch ≥ 2.6 默认 `weights_only=True`，而 ultralytics 8.1.34 调 `torch.load` 时不传这个参数，于是加载 `detector.pt` 直接抛
+   `UnpicklingError: … PoseModel was not an allowed global`。
+   解决：在**自己的驱动脚本** `run_stage.py` 里把 `torch.load` 的默认参数补成 `weights_only=False`（只对本地可信 checkpoint 生效，不全局改 torch，也不动上游代码）。
+2. **`dill` 缺失**：`wilor_final.ckpt` 里 pickle 了 hydra 配置，需要 `dill` 才能反序列化。
+
+## C. 结果：能跑，但对这只渲染手**基本不可用**
+
+```
+[run_stage] OK stage=hand elapsed=26.4s peak_vram_gb=2.81
+[hand] left: 23/117 = 20% < 30%, marking as undetected
+```
+
+逐帧统计（slot 15，右手为主动手）：
+
+| 项 | 实测 |
+|---|---|
+| 右手检出 | **60 / 117 = 51.3 %** |
+| 左手检出 | 原始 23/117 = 20 %，低于官方 30 % 阈值 → 被标记为 **undetected**（0 %） |
+| 产出 | `hand_processor/{hand_data_left.npz, hand_data_right.npz, video_hand_overlay.mp4}` |
+
+`video_hand_overlay.mp4` 里能看到（见 `media/hand_overlay_sheet.jpg`，绿色为右手骨架）：
+检出时骨架大致落在手上但**有明显偏移**；手去抓瓶子的那几帧（约 80/100 帧）**直接漏检**。
+
+## D. Geometry-assisted 诊断（只做评估，未参与推理）
+
+RGB-only 结果已经落盘后，再用 LIBERO-Ego 自带的手部/相机标注做**事后比对**
+（`scripts/ego2robot/diag_hand_vs_gt.py`，输出到独立目录 `asserts_diag/`）。
+先把标注投影本身做了可信性检查：GT 相机系 z 中位数 **0.488 m**、**93.5 %** 关节投影落在画面内 —— 说明投影链路是对的。
+
+| 指标（右手，60 个可比帧） | 值 |
+|---|---|
+| 2D 质心误差 | 中位 **116.8 px**，均值 125.7，p90 246.6（图像仅 640×480） |
+| bbox 对角线比（WiLoR / GT） | 中位 **0.232**（预测的手只有真值的约 1/4.3 大） |
+| 深度尺度比（WiLoR / GT） | 中位 **97.4×**（48 – 123×；GT 手距相机约 0.49 m） |
+
+两个比值互相不一致（一个 4.3×、一个 97×），说明这不是简单的"整体缩放"错，而是**重建本身不自洽**。
+结论：**WiLoR 对渲染 MANO 手给出的三维手位姿在绝对尺度和位置上都不能用**，直接喂给后面的 retargeting 会得到完全错误的夹爪轨迹。
+
+## E. 问题定性（按 prompt §11 的四类）
+
+| 类别 | 是否 |
+|---|---|
+| 环境问题 | ❌ 不是。环境已 4/4 通过，SAM3 与 DA3 都正常 |
+| 数据格式问题 | ❌ 不是。输入是标准 640×480/25fps RGB，内参来自官方 `depth_pose` |
+| **模型泛化问题** | ✅ **是**。WiLoR 训练于真实人手，对渲染的 MANO 手检出率 51%、尺度错两个数量级 |
+| 方法本身限制 | 🟡 部分。Ego2Robot 假设输入是真实人手视频；LIBERO-Ego 是合成手，这属于**域不匹配** |
+
+**注意这和 SAM3 的对比很有意思**：同一个渲染手上，
+- SAM3（文本提示 + 视频传播）**117/117 帧全部检出**，且不吞物体；
+- WiLoR（真实人手训练的检测器 + MANO 回归）只有 **51%**，且尺度错两个量级。
+说明"合成手能不能被识别"要看具体模型：**分割类模型泛化得住，回归类模型不行**。
+
+## F. 下一步建议（按性价比）
+
+1. **不要急着调 WiLoR 参数**。51% + 97× 尺度错不是阈值问题，调 `hand_det_thresh` 救不回来。
+2. **走 geometry-assisted 上界实验**：用 HDF5 的手部/相机标注替代 `hand` 阶段，把 `action → smoothing → arm_segmentation → hand_inpaint → robot_inpaint` 这条链**先跑通**，验证后半段（重定向 + 手臂擦除 + 机器人合成）是否 work。这是**独立配置 + 独立输出目录**的诊断实验，不混进 RGB-only 结果。
+3. **RGB-only 侧的两条可行路线**：
+   - 用 SAM3 的 **mask** 而不是 WiLoR 的 3D：从手臂 mask 的时序形变推断夹爪轨迹（弱语义、但几何稳定）；
+   - 或在渲染 MANO 手上**微调**一个手部回归器（需要合成数据增强，属于"训练"，本阶段明确不做）。
+4. 若坚持原始 pipeline，需要确认 Ego2Robot 作者在 EgoDex/ViTRA（也是 VR 追踪、渲染手）上的 hand 阶段是否本来就依赖数据集自带的手部标注 —— 如果是，那**"raw video + 合成手"这个组合可能本来就不在他们的设计范围内**，我们的失败是方法边界，不是实现错误。
+
+## G. 本轮新增文件
+
+| 文件 | 说明 |
+|---|---|
+| `scripts/ego2robot/viz_hand.py` | 读取 hand_processor 输出做统计 + 抽取 overlay 视频 |
+| `scripts/ego2robot/diag_hand_vs_gt.py` | geometry-assisted 诊断（GT 投影 vs WiLoR，独立目录） |
+| `scripts/ego2robot/run_stage.py` | 增加 `torch.load(weights_only=False)` 兼容补丁（含原因注释） |
+| `docs/phase2_report/media/hand_overlay_sheet.jpg` | 检出/漏检的可视化证据 |
+| `docs/phase2_report/media/hand_diag_right.json` | 诊断逐帧明细 |
+| `docs/stage_hand_wilor4.log` | `hand` 阶段完整日志 |
+
+## H. 复现命令（本轮）
+
+```bash
+cd /scratch2/lijh/Human2Robot
+NV=environments/ego2robot/lib/python3.12/site-packages/nvidia/cuda_runtime
+export PYTHONNOUSERSITE=1 MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0
+export PATH=$PWD/environments/bin:$PATH
+export CPATH=$PWD/environments/compat/include:$PWD/$NV/include
+
+# hand 阶段（WiLoR 后端）
+environments/ego2robot/bin/python scripts/ego2robot/run_stage.py --stage hand \
+    --demo-dir outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34 \
+    --set hand_backend=wilor hand_det_thresh=0.3
+
+# 统计 + 可视化（模型环境）
+environments/ego2robot/bin/python scripts/ego2robot/viz_hand.py \
+    --demo-dir outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34
+
+# geometry-assisted 诊断（只需要 h5py/numpy，用项目 .venv 即可）
+.venv/bin/python scripts/ego2robot/diag_hand_vs_gt.py \
+    --demo-dir outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34 \
+    --episode-id libero_object/task02/demo_34 --side right
+```
+
