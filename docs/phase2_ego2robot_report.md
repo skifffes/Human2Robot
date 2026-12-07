@@ -574,3 +574,30 @@ environments/ego2robot/bin/python scripts/ego2robot/viz_hand.py \
     --episode-id libero_object/task02/demo_34 --side right
 ```
 
+## I. 同晚续推：`action` / `smoothing` 也通了，卡在 `hand_inpaint`
+
+`hand` 跑完之后把后两个纯 CPU 阶段也跑了，**都成功**：
+
+| 阶段 | 结果 | 耗时 | 产出 |
+|---|---|---|---|
+| `action` | ✅ | **0.9 s** | `action_processor/{actions_left_shoulders.npz, actions_right_shoulders.npz, video_action_overlay.mp4}` |
+| `smoothing` | ✅ | **2.2 s** | `smoothing_processor/{smoothed_actions_left_shoulders.npz, smoothed_actions_right_shoulders.npz, video_smoothing_overlay.mp4}` |
+| `hand_inpaint` | ❌ | — | `FileNotFoundError: …/ProPainter/weights/raft-things.pth` |
+
+**整条链现在的真实状态（slot 15）**
+
+```
+depth_pose        ✅ 10 s
+hand (WiLoR)      ⚠️ 26 s   右手 51% / 左手 0%（低于阈值）
+action            ✅ 0.9 s
+smoothing         ✅ 2.2 s
+arm_segmentation  ✅ 70.5 s 117/117 帧
+hand_inpaint      ❌ 缺 ProPainter 权重（raft-things.pth / recurrent_flow_completion.pth / ProPainter.pth）
+robot_inpaint     ⛔ 未尝试（依赖上一步）
+```
+
+**ProPainter 权重为什么还是没拿到**：官方 README 指向 Google Drive 的一个打包链接。我按那个 file id 用 `gdown` 下了一个 67 MB 的包，解开一看是 **DAVIS 评测用的 dataset_masks**，不是权重——说明我拿错了 Drive 文件（README 里权重和评测资源是两个不同链接，我选错了）。
+所以 `hand_inpaint` 的阻塞是**权重分发改到网盘、我选错了文件**，不是网络问题；下次拿到正确链接（或百度盘）后，把三个 `.pth` 放进 `third_party/ProPainter/weights/` 即可继续。
+
+**另外要强调的是**：即使 `hand_inpaint` / `robot_inpaint` 跑通，按 §D 的诊断（手部检出 51%、深度尺度错 ~97×），`robot_inpaint` 拿到的 retargeting 轨迹本身是不可信的。所以**先把 `hand` 的问题解决，比让最后两步"能跑出视频"更有意义**——否则只会得到一个"形式上有视频、交互完全错位"的结果，属于典型的假成功。
+
