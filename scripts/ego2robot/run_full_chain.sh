@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Run the FULL Ego2Robot chain on one prepared LIBERO-Ego episode.
+# NOTE (Phase 2C): this is the *development* chain -- it writes to rgb_only/ and
+# uses depth_stride=8, so it does NOT reproduce the frozen baseline.
+# For the canonical Ego2Robot baseline use:
+#     bash scripts/ego2robot/run_canonical.sh <slot> <episode_id>
+# Kept only as the historical per-stage driver used during development.
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Run the FULL Ego2Robot chain on one prepared LIBERO-Ego episode (legacy).
 #
 #   bash scripts/ego2robot/run_full_chain.sh <slot> <episode_id> [thresh]
 #

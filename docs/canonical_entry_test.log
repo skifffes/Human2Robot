@@ -1,0 +1,24 @@
+[canonical] checking patches
+[canonical] adapter 62.5 -> 25 fps
+[canonical] stage: depth_pose
+[canonical] [run_stage] OK stage=depth_pose elapsed=18.9s peak_vram_gb=13.35
+[canonical] stage: hand
+[canonical] [run_stage] OK stage=hand elapsed=26.3s peak_vram_gb=2.81
+[canonical] stage: action
+[canonical] [run_stage] OK stage=action elapsed=0.9s peak_vram_gb=0.0
+[canonical] stage: smoothing
+[canonical] [run_stage] OK stage=smoothing elapsed=2.6s peak_vram_gb=0.0
+[canonical] stage: arm_segmentation
+[canonical] [run_stage] OK stage=arm_segmentation elapsed=46.5s peak_vram_gb=6.92
+[canonical] stage: hand_inpaint
+[canonical] [run_stage] OK stage=hand_inpaint elapsed=38.0s peak_vram_gb=7.16
+[canonical] stage: robot_inpaint
+[canonical] [run_stage] OK stage=robot_inpaint elapsed=147.3s peak_vram_gb=0.0
+[canonical] quality gate
+verdict: PASS
+  OK   valid_frame_ratio      value=0.9010     threshold=0.5
+  OK   tracking_err_median    value=0.0001     threshold=0.05
+  OK   ee_jump_max            value=0.0276     threshold=0.15
+  OK   vis_ratio              value=1.0000     threshold=0.4
+  OK   base_err               value=0.0000     threshold=0.05
+[canonical] DONE (PASS) -> /scratch2/lijh/Human2Robot/outputs/ego2robot/canonical/13_libero_object_task02_demo_23/video_overlay_Panda_shoulders.mp4

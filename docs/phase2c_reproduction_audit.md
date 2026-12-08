@@ -249,7 +249,20 @@ Ego2Robot 阶段到此冻结，**不再追加优化**。正式 baseline = §6.1 
 历史 A/B 两组与 geometry-assisted 组保留在 `outputs/ego2robot/{rgb_only,rgb_only_fixed,geometry_assisted}` 以便对照，**不混用**。
 下一阶段进入 Mitty 复现。
 
-### 复现命令（canonical，单条）
+### 复现命令（canonical）
+
+**推荐：一条命令**，所有 baseline 配置都固定在脚本里，最后自动跑质量门并以它的退出码返回：
+
+```bash
+cd /scratch2/lijh/Human2Robot
+bash scripts/ego2robot/run_canonical.sh 15 libero_object/task02/demo_34
+```
+
+它固定了：输出目录 `outputs/ego2robot/canonical/`、`depth_stride=1`、
+`hand_det_thresh=0.3`、`WILOR_HANDEDNESS_MODE=detector`、`robot=Panda`，并在开头断言
+`0002`/`0003` 两个 patch 已应用（未应用则直接退出）。
+
+**等价的分步命令**（**注意 adapter 必须传 `--out-root`**，它默认写 `rgb_only/`）：
 
 ```bash
 cd /scratch2/lijh/Human2Robot
@@ -257,12 +270,14 @@ NV=environments/ego2robot/lib/python3.12/site-packages/nvidia/cuda_runtime
 export PYTHONNOUSERSITE=1 MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0
 export PATH=$PWD/environments/bin:$PATH
 export CPATH=$PWD/environments/compat/include:$PWD/$NV/include
-export WILOR_HANDEDNESS_MODE=detector          # 0003
+export WILOR_HANDEDNESS_MODE=detector          # patch 0003
 PY=environments/ego2robot/bin/python
+V=.venv/bin/python
 S=15_libero_object_task02_demo_34
 D=outputs/ego2robot/canonical/$S
 
-$PY scripts/ego2robot/libe_rgb_dataset.py --episode-id libero_object/task02/demo_34 --slot 15 --target-fps 25
+$V  scripts/ego2robot/libe_rgb_dataset.py --episode-id libero_object/task02/demo_34 \
+      --slot 15 --target-fps 25 --out-root outputs/ego2robot/canonical
 $PY scripts/ego2robot/run_stage.py --stage depth_pose       --demo-dir $D --set depth_stride=1 da3_process_res=504
 $PY scripts/ego2robot/run_stage.py --stage hand             --demo-dir $D --set hand_backend=wilor hand_det_thresh=0.3
 $PY scripts/ego2robot/run_stage.py --stage action           --demo-dir $D --set robot=Panda
@@ -270,5 +285,9 @@ $PY scripts/ego2robot/run_stage.py --stage smoothing        --demo-dir $D --set 
 $PY scripts/ego2robot/run_stage.py --stage arm_segmentation --demo-dir $D
 $PY scripts/ego2robot/run_stage.py --stage hand_inpaint     --demo-dir $D --set robot=Panda
 $PY scripts/ego2robot/run_stage.py --stage robot_inpaint    --demo-dir $D --set robot=Panda robot_pool=[Panda]
-.venv/bin/python scripts/ego2robot/quality_gate.py --demo-dir $D --base-err 0.0
+$V  scripts/ego2robot/quality_gate.py --demo-dir $D --side right --stage-log logs/ego2robot/canonical_15.log
 ```
+
+> 质量门是 **fail-closed** 的：`training_data_*.npz` 或 `video_overlay_masks_*.npz` 缺失、
+> 或五项指标有任何一项算不出来，都直接判 FAIL（返回码 2），不会静默跳过。
+> `--side` 可切 `left`，指标键会跟着切换。

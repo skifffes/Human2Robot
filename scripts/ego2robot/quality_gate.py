@@ -46,6 +46,7 @@ def main() -> int:
     ap.add_argument("--stage-log", default=None,
                     help="robot_inpaint stage log; valid_rate and best_err are parsed from it")
     ap.add_argument("--json-out", default=None)
+    ap.add_argument("--side", default="right", choices=["right", "left"])
     args = ap.parse_args()
 
     demo = os.path.abspath(args.demo_dir)
@@ -55,7 +56,18 @@ def main() -> int:
 
     import numpy as np
 
-    info = {"demo_dir": demo}
+    info = {"demo_dir": demo, "side": args.side}
+    REQUIRED = ["training_data_Panda_shoulders.npz", "video_overlay_masks_Panda_shoulders.npz"]
+    missing = [f for f in REQUIRED if not os.path.exists(os.path.join(demo, f))]
+    if missing:
+        info["missing_required"] = missing
+        info["verdict"] = "FAIL"
+        print("verdict: FAIL")
+        print(f"  FAIL missing required artefacts: {', '.join(missing)}")
+        if args.json_out:
+            with open(args.json_out, "w") as f:
+                json.dump(info, f, indent=2)
+        return 2
     base_err = args.base_err
     log_valid_rate = None
     if args.stage_log and os.path.exists(args.stage_log):
@@ -74,11 +86,11 @@ def main() -> int:
             checks.append(("valid_frame_ratio", log_valid_rate, VALID_RATIO_MIN,
                            log_valid_rate >= VALID_RATIO_MIN))
         elif "valid_right" in d.files:
-            vr = float(np.asarray(d["valid_right"]).mean())
+            vr = float(np.asarray(d[f"valid_{args.side}"]).mean())
             info["hand_valid_ratio_npz"] = round(vr, 4)
             checks.append(("valid_frame_ratio", vr, VALID_RATIO_MIN, vr >= VALID_RATIO_MIN))
-        if "tracking_error_right" in d.files:
-            te = np.asarray(d["tracking_error_right"], dtype=float)
+        if f"tracking_error_{args.side}" in d.files:
+            te = np.asarray(d[f"tracking_error_{args.side}"], dtype=float)
             te = te[np.isfinite(te)]
             if te.size:
                 info["tracking_err_median_m"] = round(float(np.median(te)), 4)
@@ -86,8 +98,8 @@ def main() -> int:
                                float(np.median(te)) <= TRACKING_ERR_MAX))
         if "coverage" in d.files:
             info["coverage_max"] = round(float(np.asarray(d["coverage"]).max()), 4)
-        if "actual_pos_right" in d.files:
-            ee = np.asarray(d["actual_pos_right"], dtype=float)
+        if f"actual_pos_{args.side}" in d.files:
+            ee = np.asarray(d[f"actual_pos_{args.side}"], dtype=float)
             if len(ee) > 1:
                 step = np.linalg.norm(np.diff(ee, axis=0), axis=1)
                 info["ee_jump_max_m"] = round(float(np.nanmax(step)), 4)
@@ -106,11 +118,18 @@ def main() -> int:
         info["base_err_m"] = base_err
         checks.append(("base_err", base_err, BASE_ERR_MAX, base_err <= BASE_ERR_MAX))
 
-    ok = all(c[3] for c in checks) if checks else False
+    EXPECTED = {"valid_frame_ratio", "tracking_err_median", "ee_jump_max", "vis_ratio", "base_err"}
+    got = {c[0] for c in checks}
+    absent = sorted(EXPECTED - got)
+    if absent:
+        info["absent_metrics"] = absent
+    ok = (not absent) and all(c[3] for c in checks)
     info["checks"] = [{"name": n, "value": round(v, 4), "threshold": t, "pass": bool(p)}
                       for n, v, t, p in checks]
     info["verdict"] = "PASS" if ok else "FAIL"
 
+    if absent:
+        print(f"  FAIL metrics not computable: {', '.join(absent)}")
     print(f"verdict: {info['verdict']}")
     for n, v, t, p in checks:
         print(f"  {'OK  ' if p else 'FAIL'} {n:22s} value={v:<10.4f} threshold={t}")

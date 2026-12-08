@@ -51,6 +51,9 @@ MEDIA_FILES = [
     (os.path.join(OUT, "canonical", os.path.basename(SLOT), "video_overlay_Panda_shoulders.mp4"),
      "overlay_canonical.mp4",
      "★ 最终 baseline（canonical）：焦距修正 + 左右手修正后，纯 RGB-only，有效率 90.6%，机器人可见帧 80.3%"),
+    (os.path.join(OUT, "canonical", "13_libero_object_task02_demo_23", "video_overlay_Panda_shoulders.mp4"),
+     "overlay_canonical_slot13.mp4",
+     "★ canonical 第二条（slot 13，强遮挡场景，冷跑 run_canonical.sh）：有效率 90.1%，机器人可见帧 100%"),
     (os.path.join(OUT, "geometry_assisted", os.path.basename(SLOT), "video_overlay_Panda_shoulders.mp4"),
      "overlay_C.mp4", "C 组（geometry-assisted，仅诊断用）：用数据集标注作手部几何，100% 帧有效"),
     (os.path.join(OUT, "geometry_assisted", os.path.basename(SLOT), "viz_abc_compare.jpg"),
@@ -361,7 +364,12 @@ def main() -> int:
 <h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">最终 baseline（canonical）</h3>
 <div class="grid">
  {media_block('overlay_canonical.mp4')}
+ {media_block('overlay_canonical_slot13.mp4')}
 </div>
+<p class="sub">
+ 两条都是 <code>bash scripts/ego2robot/run_canonical.sh &lt;slot&gt; &lt;episode&gt;</code> 的产物，
+ 质量门均 PASS（slot 15：90.6%；slot 13：90.1%，可见帧 100%）。
+</p>
 <h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">四组完整视频（117 帧，可直接播放对比）</h3>
 <div class="grid">
  {media_block('overlay_A.mp4')}
