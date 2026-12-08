@@ -43,5 +43,8 @@ Thumbs.db
 !docs/phase3_mitty_report/**/*.mp4
 !docs/phase3_mitty_report/**/*.jpg
 !docs/phase3_mitty_report/**/*.png
+
+# re-include the directory itself, otherwise the negations below cannot match
+!logs/mitty/
 !logs/mitty/*.log
 !logs/mitty/*.txt
