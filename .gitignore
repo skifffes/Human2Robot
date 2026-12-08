@@ -38,3 +38,10 @@ Thumbs.db
 !docs/phase2_report/media/*.mp4
 !docs/phase2_report/media/*.png
 !docs/phase2_report/media/*.jpg
+
+# ---- phase-3 Mitty report assets (small, meant to be browsable) ----
+!docs/phase3_mitty_report/**/*.mp4
+!docs/phase3_mitty_report/**/*.jpg
+!docs/phase3_mitty_report/**/*.png
+!logs/mitty/*.log
+!logs/mitty/*.txt

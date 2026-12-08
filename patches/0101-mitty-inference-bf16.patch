@@ -1,0 +1,20 @@
+--- /tmp/orig_infer.py	2026-12-08 13:39:49.296514837 +0800
++++ src/wan2_inference_plus.py	2026-12-08 13:39:49.313514783 +0800
+@@ -59,7 +59,7 @@
+         # tokenizer / text encoder
+         self.tokenizer = AutoTokenizer.from_pretrained(model_id, subfolder="tokenizer")
+         self.text_encoder = UMT5EncoderModel.from_pretrained(
+-            model_id, subfolder="text_encoder", torch_dtype=torch.float32
++            model_id, subfolder="text_encoder", torch_dtype=torch.bfloat16
+         )
+ 
+         # VAE
+@@ -84,7 +84,7 @@
+ 
+         # transformer
+         self.transformer = WanTransformer3DModel.from_pretrained(
+-            model_id, subfolder="transformer", torch_dtype=torch.float32
++            model_id, subfolder="transformer", torch_dtype=torch.bfloat16
+         )
+ 
+         # 冻结主干
