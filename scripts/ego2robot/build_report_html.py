@@ -44,6 +44,12 @@ MEDIA_FILES = [
     (os.path.join(SLOT, "viz", "arm_mask_contact_sheet.jpg"), "arm_mask_contact_sheet.jpg",
      "SAM3 手臂分割：上=原图 中=二值 mask 下=红色叠加（注意第 4 列手握着瓶子，瓶子没有被吞进 mask）"),
     (os.path.join(SLOT, "viz", "arm_mask_overlay.mp4"), "arm_mask_overlay.mp4", "SAM3 手臂 mask 逐帧叠加视频"),
+    (os.path.join(SLOT, "video_overlay_Panda_shoulders.mp4"), "overlay_A.mp4",
+     "A 组（原始 RGB-only，虚拟焦距）：机器人被渲染到几十米外，几乎不可见"),
+    (os.path.join(OUT, "rgb_only_fixed", os.path.basename(SLOT), "video_overlay_Panda_shoulders.mp4"),
+     "overlay_B.mp4", "B 组（焦距修正后，仍是纯 RGB-only）：Panda 落在桌面、跟随手"),
+    (os.path.join(OUT, "geometry_assisted", os.path.basename(SLOT), "video_overlay_Panda_shoulders.mp4"),
+     "overlay_C.mp4", "C 组（geometry-assisted，仅诊断用）：用数据集标注作手部几何，100% 帧有效"),
     (os.path.join(OUT, "geometry_assisted", os.path.basename(SLOT), "viz_abc_compare.jpg"),
      "abc_compare_sheet.jpg",
      "A/B/C 五行对比：原始 / 擦除人手 / A 原始 RGB-only / B 焦距修正 / C 几何辅助"),
@@ -346,6 +352,12 @@ def main() -> int:
 </table>
 <div class="grid">
  {media_block('abc_compare_sheet.jpg')}
+</div>
+<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">三组完整视频（117 帧，可直接播放对比）</h3>
+<div class="grid">
+ {media_block('overlay_A.mp4')}
+ {media_block('overlay_B.mp4')}
+ {media_block('overlay_C.mp4')}
 </div>
 <p class="sub">
  五行依次是：原始人类视频 / 擦除人手 / <b>A</b> / <b>B</b> / <b>C</b>。

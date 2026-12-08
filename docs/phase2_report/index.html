@@ -140,6 +140,12 @@
 <div class="grid">
  <figure><a href="media/abc_compare_sheet.jpg" target="_blank"><img src="media/abc_compare_sheet.jpg" /></a><figcaption>A/B/C 五行对比：原始 / 擦除人手 / A 原始 RGB-only / B 焦距修正 / C 几何辅助</figcaption></figure>
 </div>
+<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">三组完整视频（117 帧，可直接播放对比）</h3>
+<div class="grid">
+ <figure><video src="media/overlay_A.mp4" controls loop muted playsinline></video><figcaption>A 组（原始 RGB-only，虚拟焦距）：机器人被渲染到几十米外，几乎不可见</figcaption></figure>
+ <figure><video src="media/overlay_B.mp4" controls loop muted playsinline></video><figcaption>B 组（焦距修正后，仍是纯 RGB-only）：Panda 落在桌面、跟随手</figcaption></figure>
+ <figure><video src="media/overlay_C.mp4" controls loop muted playsinline></video><figcaption>C 组（geometry-assisted，仅诊断用）：用数据集标注作手部几何，100% 帧有效</figcaption></figure>
+</div>
 <p class="sub">
  五行依次是：原始人类视频 / 擦除人手 / <b>A</b> / <b>B</b> / <b>C</b>。
  A 组机器人被渲染到几十米外（几乎不可见）；只把 WiLoR 传给 <code>cam_crop_to_full</code> 的虚拟焦距
