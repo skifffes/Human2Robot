@@ -1,0 +1,16 @@
+{
+  "name": "slot15",
+  "panel_measured": "generated (rows 224-448 of the official vertical stack)",
+  "frames": 81,
+  "fps": 24.0,
+  "duration_s": 3.375,
+  "resolution": [
+    224,
+    416
+  ],
+  "flicker": 6.946,
+  "motion_energy": 21.107,
+  "black_frames": 0,
+  "luma_min": 127.38,
+  "luma_max": 139.2
+}

@@ -160,10 +160,10 @@ LoRA: epic_5B.ckpt (r=96)
 | 指标 | 值 | 含义 |
 |---|---|---|
 | 帧数 / fps / 时长 | 81 / 24 / 3.375 s | 与配置一致 |
-| flicker（相邻帧平均差） | 4.63 | 无剧烈闪烁 |
-| motion_energy（相对首帧） | 20.58 | 画面有实质变化（不是静止图） |
+| flicker（相邻帧平均差） | 6.95 | 无剧烈闪烁（**只统计生成面板**，224×416） |
+| motion_energy（相对首帧） | 21.11 | 画面有实质变化（不是静止图） |
 | black_frames | 0 | 无黑帧/退化输出 |
-| luma 范围 | 132.9 – 139.7 | 亮度稳定 |
+| luma 范围 | 127.4 – 139.2 | 亮度稳定 |
 
 **逐项对照（prompt §8 的 10 条）**：
 
@@ -185,7 +185,8 @@ LoRA: epic_5B.ckpt (r=96)
 **媒体**：
 - `docs/phase3_mitty_report/media/batch_0.mp4` — 官方原始输出
 - `docs/phase3_mitty_report/media/mitty_robot_only_slot15.mp4` — 只裁出生成面板
-- `docs/phase3_mitty_report/media/compare_slot15.mp4` — 原视频 / Ego2Robot B / Mitty 三行按归一化时间对齐
+- `docs/phase3_mitty_report/media/compare_slot15.mp4` — 自上而下：原视频 / **Ego2Robot canonical** / Mitty，
+  按归一化时间对齐、按相同空间裁剪缩放（`compare_slot15.json` 记录了三者取的帧号与裁剪窗口）
 - `compare_sheet_slot15.jpg`、`contact_zoom_slot15.jpg` — 关键帧与接触区域放大
 
 ---
@@ -196,10 +197,10 @@ LoRA: epic_5B.ckpt (r=96)
 |---|---|---|
 | 方法 | 显式几何：WiLoR→重定向→IK→MuJoCo 渲染→深度合成 | 扩散生成：像素级 human→robot |
 | 机器人形态 | **确实是 Panda**（官方 URDF 渲染） | 生成的机械臂，**非 Panda** |
-| 度量指标 | 有效帧率 85.5–87.5%（内部 valid_rate） | **不适用**（prompt §10 明确不可直接比） |
+| 度量指标 | 有效率 90.6%（slot15）/ 90.1%（slot13），canonical | **不适用**（prompt §10 明确不可直接比） |
 | 结构稳定性 | 高（渲染有物理约束） | 中低（有变形/涂抹） |
 | 物体/背景保留 | 高（只替换手臂像素） | 中（篮子/瓶子被重绘） |
-| 显存 | < 8 GB | **45.4 GB** |
+| 显存 | 13.35 GB（canonical, depth_stride=1 冷跑峰值） | **45.4 GB** |
 | 单条耗时 | 120–170 s（含基座搜索+IK+渲染） | 83 s 生成 + ~2 min 加载 |
 
 **结论**：两者在本数据上都不是「可直接用于训练」的质量；Ego2Robot 胜在形态真实与背景保真，
@@ -213,8 +214,10 @@ Mitty 胜在无需标定/无需三维、端到端像素生成。
    直到 15:24 才就绪，之后只够跑一条。三条共用同一模型与配置，重跑命令与 slot 15 完全一致（换 `--config` 与 `--ckpt` 即可）。
 2. **HTML 报告未生成**：`scripts/mitty/build_report_html.py` 已写好但未运行（时间用尽）。
    本报告的媒体文件已放进 `docs/phase3_mitty_report/media/`，可直接在 GitHub 上打开。
-3. **`compare_slot15.mp4` 的面板切分**：官方输出是**纵向**三拼，`make_compare.py` 里按横向写的切分在最后一版
-   未能在服务器上重新打补丁（`python3` 不在 PATH），因此该对比视频的中间行可能错位，**以 `batch_0.mp4` 为准**。
+3. ~~`compare_slot15.mp4` 的面板切分~~：**已修复**。官方输出是 416×672 的**纵向**三拼，现在
+   `split_panels()` 会断言 `h == 224*3, w == 416` 并取中间 224 行；`inspect_output.py` 也只统计该面板
+   （上面 §6 的指标已按修正后的面板重算）。对比视频的三行是**上下**堆叠，且原视频与 Ego2Robot 都按与
+   Mitty 输入一致的方式**中心裁剪**后缩放，不再拉伸。
 4. 未做 prompt 搜索、未跑 14B、未做定量接触评估（无真值）。
 
 ---

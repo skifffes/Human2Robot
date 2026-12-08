@@ -36,13 +36,24 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
 
     frames, fps = read(a.video)
+    # Metrics must describe the GENERATED panel only.  The official output is a
+    # vertical stack of [input human | generated robot | GT placeholder]; measuring
+    # the whole file would mix in the untouched input rows.
+    h, w = frames[0].shape[:2]
+    if h == 672 and w == 416:
+        frames = [f[224:448] for f in frames]
+        panel = "generated (rows 224-448 of the official vertical stack)"
+    elif h == 224 and w == 416:
+        panel = "whole file (already a single panel)"
+    else:
+        panel = "unknown layout %dx%d - measured as-is" % (h, w)
     n = len(frames)
     arr = np.stack([f.astype(np.float32) for f in frames])
     d1 = np.abs(np.diff(arr, axis=0)).mean() if n > 1 else 0.0
     d0 = np.abs(arr - arr[0]).mean() if n > 1 else 0.0
     lum = arr.mean(axis=(1, 2, 3))
     info = {
-        "name": a.name, "frames": n, "fps": round(fps, 3),
+        "name": a.name, "panel_measured": panel, "frames": n, "fps": round(fps, 3),
         "duration_s": round(n / fps, 3) if fps else None,
         "resolution": list(frames[0].shape[:2]),
         "flicker": round(float(d1), 3),

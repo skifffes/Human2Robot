@@ -1,24 +1,30 @@
 #!/usr/bin/env python3
 """Build the Mitty vs Ego2Robot comparison media (Phase 3).
 
-Mitty's official inference writes one mp4 per sample that is a horizontal concat of
-[input human | generated robot | ground-truth robot].  Since we feed the same clip as
-"GT", panel 3 == panel 1, so the useful content is panel 2.
+Official Mitty inference writes one mp4 per sample: a **vertical** stack of three
+416x224 panels -> 416 (W) x 672 (H):
 
-This script
-  * splits that concat into panels and keeps the generated one,
-  * builds a time-aligned comparison video 原视频 / Ego2Robot B / Mitty,
-  * writes a keyframe contact sheet.
+    rows   0-223 : input human clip
+    rows 224-447 : generated robot   <-- the only panel we care about
+    rows 448-671 : "ground truth" slot (we feed the same clip, so it duplicates row 1)
 
-Time alignment: Ego2Robot's derived clip is 117 frames @25 fps (4.68 s) and Mitty's
-output is 81 frames @24 fps (3.375 s).  We align by *normalised time* (t/T), resample
-both to a common 96 frames, and record the mapping — no frame is silently duplicated
-in the statistics.
+An earlier revision of this script split along the width and took the third slice,
+which produced garbage.  The layout is now asserted instead of assumed.
+
+Time alignment: the LIBERO-Ego derived clip is 117 frames @25 fps (4.68 s) while each
+Mitty panel is 81 frames @24 fps (3.375 s).  Everything is resampled by *normalised
+time* to a common length so no method gets a frame-count advantage.
+
+Spatial alignment: the source is 640x480 (4:3) but Mitty consumes 416x224 (~1.86:1),
+i.e. the input adapter centre-crops ~28% of the height.  To keep the comparison
+honest, the human and Ego2Robot rows are cropped **the same way** (centre-crop to the
+matching aspect, then resize) instead of being stretched to 416x224.
 
 Usage
 -----
-  python scripts/mitty/make_compare.py --mitty <batch_0.mp4> --ego-b <video_overlay...mp4>
-        --human <video_L.mp4> --out-dir <dir> --name slot15
+  python scripts/mitty/make_compare.py --mitty <batch_0.mp4> \
+      --ego-b <canonical/video_overlay_Panda_shoulders.mp4> --human <video_L.mp4> \
+      --out-dir <dir> --name slot15
 """
 from __future__ import annotations
 
@@ -28,6 +34,10 @@ import os
 
 import av
 import numpy as np
+import PIL.Image as Im
+
+PANEL_H, PANEL_W = 224, 416
+N_PANELS = 3
 
 
 def read_frames(path):
@@ -42,72 +52,86 @@ def write_video(path, frames, fps=24):
     st.width, st.height, st.pix_fmt = w, h, "yuv420p"
     st.options = {"crf": "18"}
     for f in frames:
-        for pkt in st.encode(av.VideoFrame.from_ndarray(f, format="rgb24")):
+        for pkt in st.encode(av.VideoFrame.from_ndarray(np.ascontiguousarray(f), format="rgb24")):
             c.mux(pkt)
     for pkt in st.encode():
         c.mux(pkt)
     c.close()
 
 
-def resize(frames, w, h):
+def split_panels(frames):
+    """Return the generated panel; assert the official vertical three-panel layout."""
+    h, w = frames[0].shape[:2]
+    if h != PANEL_H * N_PANELS or w != PANEL_W:
+        raise SystemExit(
+            "unexpected Mitty output shape %dx%d; expected %dx%d (three panels stacked "
+            "vertically)" % (h, w, PANEL_H * N_PANELS, PANEL_W)
+        )
+    return [f[PANEL_H:2 * PANEL_H] for f in frames]
+
+
+def to_mitty_view(frames):
+    """Centre-crop like the input adapter (keep aspect) then resize to the panel size."""
+    h, w = frames[0].shape[:2]
+    keep_h = min(int(round(w / (PANEL_W / PANEL_H))), h)
+    y0 = (h - keep_h) // 2
     out = []
     for f in frames:
-        img = av.VideoFrame.from_ndarray(f, format="rgb24").reformat(width=w, height=h)
-        out.append(img.to_ndarray(format="rgb24"))
-    return out
+        crop = f[y0:y0 + keep_h]
+        img = Im.fromarray(crop).resize((PANEL_W, PANEL_H), Im.LANCZOS)
+        out.append(np.asarray(img))
+    return out, {"source_hw": [h, w], "crop_y": [y0, y0 + keep_h], "out_hw": [PANEL_H, PANEL_W]}
 
 
 def norm_time_sample(frames, n_out):
-    T = len(frames) - 1
-    idx = np.linspace(0, T, n_out).round().astype(int)
+    idx = np.linspace(0, len(frames) - 1, n_out).round().astype(int)
     return [frames[i] for i in idx], idx.tolist()
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mitty", required=True)
-    ap.add_argument("--ego-b", required=True)
+    ap.add_argument("--ego-b", required=True, help="Ego2Robot canonical overlay video")
     ap.add_argument("--human", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--name", required=True)
     ap.add_argument("--n-out", type=int, default=96)
+    ap.add_argument("--fps", type=float, default=24.0)
     a = ap.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)
 
-    mf = read_frames(a.mitty)
-    w3 = mf[0].shape[1] // 3
-    gen = [f[:, 2 * w3:3 * w3] for f in mf]          # panel 2 = generated robot
-    write_video(os.path.join(a.out_dir, f"mitty_robot_only_{a.name}.mp4"), gen, fps=24)
+    gen = split_panels(read_frames(a.mitty))
+    write_video(os.path.join(a.out_dir, "mitty_robot_only_%s.mp4" % a.name), gen, fps=24)
 
-    ego = read_frames(a.ego_b)
-    hum = read_frames(a.human)
+    ego, ego_crop = to_mitty_view(read_frames(a.ego_b))
+    hum, hum_crop = to_mitty_view(read_frames(a.human))
 
-    g96, gi = norm_time_sample(gen, a.n_out)
-    e96, ei = norm_time_sample(ego, a.n_out)
-    h96, hi = norm_time_sample(hum, a.n_out)
+    g, gi = norm_time_sample(gen, a.n_out)
+    e, ei = norm_time_sample(ego, a.n_out)
+    h, hi = norm_time_sample(hum, a.n_out)
 
-    H, W = 224, 416
-    rows = [resize(h96, W, H), resize(e96, W, H), resize(g96, W, H)]
-    grid = [np.concatenate([rows[r][i] for r in range(3)], axis=1) for i in range(a.n_out)]
-    write_video(os.path.join(a.out_dir, f"compare_{a.name}.mp4"), grid, fps=24)
+    rows = [h, e, g]                      # 上: 原视频  中: Ego2Robot  下: Mitty
+    grid = [np.concatenate([rows[r][i] for r in range(3)], axis=0) for i in range(a.n_out)]
+    write_video(os.path.join(a.out_dir, "compare_%s.mp4" % a.name), grid, fps=a.fps)
 
-    # contact sheet: 4 key frames x 3 rows
     picks = [0, a.n_out // 3, 2 * a.n_out // 3, a.n_out - 1]
-    tiles = []
-    for i in picks:
-        tiles.append(np.concatenate([rows[r][i] for r in range(3)], axis=0))
-    sheet = np.concatenate(tiles, axis=1)
-    import PIL.Image as Im
-    Im.fromarray(sheet).save(os.path.join(a.out_dir, f"compare_sheet_{a.name}.jpg"), quality=92)
+    tiles = [np.concatenate([rows[r][i] for r in range(3)], axis=0) for i in picks]
+    Im.fromarray(np.concatenate(tiles, axis=1)).save(
+        os.path.join(a.out_dir, "compare_sheet_%s.jpg" % a.name), quality=92)
 
-    info = {"name": a.name, "mitty_frames": len(gen), "ego_frames": len(ego),
-            "human_frames": len(hum), "n_out": a.n_out,
-            "mitty_idx": gi, "ego_idx": ei, "human_idx": hi,
-            "panels": "row1=original human, row2=Ego2Robot B (RGB-only), row3=Mitty",
-            "note": "aligned by normalised time; Mitty clip is 1.39x faster than the source"}
-    with open(os.path.join(a.out_dir, f"compare_{a.name}.json"), "w") as f:
+    info = {
+        "name": a.name,
+        "layout": "rows: 0-223 input human, 224-447 generated robot, 448-671 GT placeholder",
+        "mitty_frames": len(gen), "ego_frames": len(e), "human_frames": len(h),
+        "n_out": a.n_out, "fps": a.fps,
+        "mitty_idx": gi, "ego_idx": ei, "human_idx": hi,
+        "human_crop": hum_crop, "ego_crop": ego_crop,
+        "stack": "vertical: original human / Ego2Robot canonical / Mitty",
+        "time_note": "aligned by normalised time; Mitty clip is 1.39x faster than the source",
+    }
+    with open(os.path.join(a.out_dir, "compare_%s.json" % a.name), "w") as f:
         json.dump(info, f, indent=2)
-    print(f"[compare] {a.out_dir}/compare_{a.name}.mp4  ({a.n_out} frames, 3 rows)")
+    print("[compare] %s/compare_%s.mp4  (%d frames, 3 rows stacked)" % (a.out_dir, a.name, a.n_out))
     return 0
 
 
