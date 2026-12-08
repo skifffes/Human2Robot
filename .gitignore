@@ -48,3 +48,8 @@ Thumbs.db
 !logs/mitty/
 !logs/mitty/*.log
 !logs/mitty/*.txt
+
+# ---- phase-3 report page (same idea as phase-2: small, posted to GitHub) ----
+!docs/phase3_report/**
+!docs/phase3_report/media/*.mp4
+!docs/phase3_report/media/*.jpg
