@@ -342,7 +342,7 @@ def main() -> int:
 <tr><th>组</th><th>手部输入</th><th>相机</th><th>robot_inpaint 有效率</th><th>机器人是否可见</th></tr>
 <tr class="bad"><td><b>A</b> 原始 RGB-only</td><td>WiLoR，虚拟焦距 12500 px</td><td>DA3（相对尺度）</td><td>15:17.9% · 13:21.5% · 14:12.5%</td><td>否（仅几个像素）</td></tr>
 <tr class="ok"><td><b>B</b> 修正 RGB-only</td><td>WiLoR，真实焦距 ≈335 px</td><td>DA3（相对尺度）</td><td>15:85.5% · 13:84.3% · 14:87.5%</td><td>是，尺度正确</td></tr>
-<tr class="ok"><td><b>C</b> Geometry-assisted</td><td>数据集标注（米制）</td><td>数据集 camera_K / c2w</td><td>15:<b>100%</b>（117/117）</td><td>是，且 0 帧无效</td></tr>
+<tr class="ok"><td><b>C</b> Geometry-assisted</td><td>数据集标注（米制）</td><td>数据集 camera_K / c2w</td><td>15:<b>100%</b> · 13:<b>100%</b> · 14:<b>89.0%</b></td><td>是；slot 14 仍有 15 帧被 tracking 过滤</td></tr>
 </table>
 <div class="grid">
  {media_block('abc_compare_sheet.jpg')}
