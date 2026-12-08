@@ -1,6 +1,8 @@
---- /tmp/orig_infer.py	2026-12-08 13:39:49.296514837 +0800
-+++ src/wan2_inference_plus.py	2026-12-08 13:39:49.313514783 +0800
-@@ -59,7 +59,7 @@
+diff --git a/src/wan2_inference_plus.py b/src/wan2_inference_plus.py
+index 5926a06..bb28045 100644
+--- a/src/wan2_inference_plus.py
++++ b/src/wan2_inference_plus.py
+@@ -59,7 +59,7 @@ class InteractionVideoSystemInfer(torch.nn.Module):
          # tokenizer / text encoder
          self.tokenizer = AutoTokenizer.from_pretrained(model_id, subfolder="tokenizer")
          self.text_encoder = UMT5EncoderModel.from_pretrained(
@@ -9,7 +11,7 @@
          )
  
          # VAE
-@@ -84,7 +84,7 @@
+@@ -84,7 +84,7 @@ class InteractionVideoSystemInfer(torch.nn.Module):
  
          # transformer
          self.transformer = WanTransformer3DModel.from_pretrained(

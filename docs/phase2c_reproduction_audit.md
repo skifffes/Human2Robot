@@ -192,6 +192,8 @@ repositories/ego2robot/third_party/AnyHand/WiLoR   -> 0 个文件（未拉取的
 | A（原始） | WiLoR 虚拟焦距 + 屏位判手 | DA3 | 17.9 % | 9.5342 m | 历史失败基线 |
 | B（仅焦距修正） | WiLoR 真实焦距 + 屏位判手 | DA3 | 85.5 % | 0.0000 m | 中间版本 |
 | **canonical（B+判手修正）** | WiLoR 真实焦距 + 检测器判手 | DA3 | **90.6 %** | **0.0000 m** | **正式 RGB-only baseline** |
+| canonical · slot 13 | 同上 | DA3 | **90.1 %**（可见帧 100 %） | 0.0000 m | 强遮挡场景 |
+| canonical · slot 14 | 同上 | DA3 | **87.5 %**（可见帧 74.3 %） | 0.0000 m | 手部频繁出画 |
 | C（geometry-assisted） | 数据集标注 | 数据集 K/c2w | 100 % | 0.0000 m | 诊断上界，**非 RGB-only** |
 
 未参与调参的固定验证集（slot 01/03/06/11/18）与参数扫描结果保存在 `outputs/ego2robot/variants/`，**不并入 baseline**。

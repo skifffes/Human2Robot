@@ -1,0 +1,19 @@
+{
+  "run_id": "slot13_20261208_165147",
+  "tag": "slot13",
+  "episode_config": "config_slot13_20261208_165147.yaml",
+  "experiment_name": "slot13",
+  "ckpt": "/scratch2/lijh/Human2Robot/checkpoints/mitty/Mitty_Model/epic_5B.ckpt",
+  "ckpt_bytes": 1706383105,
+  "upstream_sha": "e41e3784f819e39e05616040bc635426bddb0581",
+  "gpu": 2,
+  "gpu_baseline_mib": 4,
+  "peak_gpu_total_mib": 27484,
+  "peak_process_mib": 27474,
+  "wall_seconds": 160,
+  "denoise_time": "01:22",
+  "output_video": "/scratch2/lijh/Human2Robot/outputs/mitty/rgb_only/slot13/infer_samples/batch_0.mp4",
+  "verify": "ok frames=81",
+  "exit_code": 0,
+  "finished": "2026-12-08T16:54:27+0800"
+}

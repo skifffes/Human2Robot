@@ -85,7 +85,7 @@ def main() -> int:
         if log_valid_rate is not None:
             checks.append(("valid_frame_ratio", log_valid_rate, VALID_RATIO_MIN,
                            log_valid_rate >= VALID_RATIO_MIN))
-        elif "valid_right" in d.files:
+        elif f"valid_{args.side}" in d.files:
             vr = float(np.asarray(d[f"valid_{args.side}"]).mean())
             info["hand_valid_ratio_npz"] = round(vr, 4)
             checks.append(("valid_frame_ratio", vr, VALID_RATIO_MIN, vr >= VALID_RATIO_MIN))

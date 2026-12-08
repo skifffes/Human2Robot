@@ -8,9 +8,9 @@
     224,
     416
   ],
-  "flicker": 6.946,
-  "motion_energy": 21.107,
+  "flicker": 6.53,
+  "motion_energy": 21.002,
   "black_frames": 0,
-  "luma_min": 127.38,
-  "luma_max": 139.2
+  "luma_min": 133.26,
+  "luma_max": 139.1
 }

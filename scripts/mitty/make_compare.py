@@ -100,11 +100,14 @@ def main() -> int:
     a = ap.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)
 
-    gen = split_panels(read_frames(a.mitty))
-    write_video(os.path.join(a.out_dir, "mitty_robot_only_%s.mp4" % a.name), gen, fps=24)
+    raw_gen = split_panels(read_frames(a.mitty))
+    write_video(os.path.join(a.out_dir, "mitty_robot_only_%s.mp4" % a.name), raw_gen, fps=24)
 
-    ego, ego_crop = to_mitty_view(read_frames(a.ego_b))
-    hum, hum_crop = to_mitty_view(read_frames(a.human))
+    ego_raw = read_frames(a.ego_b)
+    hum_raw = read_frames(a.human)
+    ego, ego_crop = to_mitty_view(ego_raw)
+    hum, hum_crop = to_mitty_view(hum_raw)
+    gen = raw_gen
 
     g, gi = norm_time_sample(gen, a.n_out)
     e, ei = norm_time_sample(ego, a.n_out)
@@ -122,11 +125,21 @@ def main() -> int:
     info = {
         "name": a.name,
         "layout": "rows: 0-223 input human, 224-447 generated robot, 448-671 GT placeholder",
-        "mitty_frames": len(gen), "ego_frames": len(e), "human_frames": len(h),
+        # real decoded frame counts of the three sources
+        "mitty_frames": len(raw_gen),
+        "ego_frames": len(ego_raw),
+        "human_frames": len(hum_raw),
         "n_out": a.n_out, "fps": a.fps,
-        "mitty_idx": gi, "ego_idx": ei, "human_idx": hi,
+        "mitty_source_idx": gi, "ego_source_idx": ei, "human_source_idx": hi,
+        "mitty_duration_s": round(len(raw_gen) / 24.0, 3),
+        "ego_duration_s": round(len(ego_raw) / 25.0, 3),
+        "human_duration_s": round(len(hum_raw) / 24.0, 3),
         "human_crop": hum_crop, "ego_crop": ego_crop,
-        "stack": "vertical: original human / Ego2Robot canonical / Mitty",
+        "stack": "vertical: human input view / Ego2Robot canonical / Mitty",
+        "human_view": "the Mitty 81-frame input (same centre crop); the original "
+                      "640x480 source has more frames and a different aspect",
+        "honesty_note": "the top row is what Mitty actually consumed, not a re-encode "
+                        "of the raw source; Ego2Robot is shown through the same crop",
         "time_note": "aligned by normalised time; Mitty clip is 1.39x faster than the source",
     }
     with open(os.path.join(a.out_dir, "compare_%s.json" % a.name), "w") as f:

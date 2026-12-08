@@ -4,10 +4,14 @@
 Reports only quantities that can be measured without a reference video, and marks
 everything else as not-evaluated rather than guessing:
   frames, fps, duration, resolution
-  flicker        : mean |I_t - I_{t-1}| on the generated panel (0-255 scale)
-  motion_energy  : mean |I_t - I_0| (how much changes over the clip)
-  black_frames   : frames whose mean luminance < 8 (a degenerate-output detector)
-  contact_zoom   : a 4x upscaled crop of the lower-centre region at 4 timestamps
+  flicker        : mean |I_t - I_{t-1}| in 0-255 units. This is an adjacent-frame
+                   pixel difference, NOT a perceptual judgement of how bad the
+                   flicker looks.
+  motion_energy  : mean |I_t - I_0| (how much the clip changes overall)
+  black_frames   : frames whose mean luminance < 8, i.e. a degenerate output
+                   detector only. black_frames=0 does NOT mean the robot never
+                   disappears or that the structure is stable.
+  contact_zoom   : 2x upscaled crop of the lower-centre region at 4 timestamps
 """
 from __future__ import annotations
 
@@ -46,7 +50,9 @@ def main():
     elif h == 224 and w == 416:
         panel = "whole file (already a single panel)"
     else:
-        panel = "unknown layout %dx%d - measured as-is" % (h, w)
+        raise SystemExit(
+            "unknown layout %dx%d: refusing to measure. Expected the official 672x416 "
+            "three-panel stack or a single 224x416 panel." % (h, w))
     n = len(frames)
     arr = np.stack([f.astype(np.float32) for f in frames])
     d1 = np.abs(np.diff(arr, axis=0)).mean() if n > 1 else 0.0
