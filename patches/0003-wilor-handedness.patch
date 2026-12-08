@@ -1,0 +1,24 @@
+--- /tmp/before_handedness.py	2026-12-08 12:32:17.069345861 +0800
++++ repositories/ego2robot/ego2robot/models/wilor_wrapper.py	2026-12-08 12:32:17.111345728 +0800
+@@ -128,10 +128,17 @@
+             boxes = boxes[valid_mask]
+             handedness = handedness[valid_mask]
+ 
+-            # Override handedness by bbox position (more reliable for overhead views)
+-            for bi in range(len(boxes)):
+-                box_cx = (boxes[bi][0] + boxes[bi][2]) / 2.0
+-                handedness[bi] = 1.0 if box_cx >= W / 2.0 else 0.0  # right=1 if on right side  # 0=left, 1=right
++            # PHASE-2C ADAPTATION: the original code forces handedness from the box
++            # centre ("right if on the right half"), which is a third-person/overhead
++            # assumption.  In a first-person dataset the acting hand freely crosses the
++            # midline and enters from the border, so that rule relabels the right hand as
++            # left.  Default is now the detector's own class; the old behaviour is kept
++            # behind WILOR_HANDEDNESS_MODE=screen for an A/B comparison.
++            mode = os.environ.get("WILOR_HANDEDNESS_MODE", "detector").lower()
++            if mode == "screen":
++                for bi in range(len(boxes)):
++                    box_cx = (boxes[bi][0] + boxes[bi][2]) / 2.0
++                    handedness[bi] = 1.0 if box_cx >= W / 2.0 else 0.0  # 0=left, 1=right
+ 
+             # Run WiLoR
+             dataset = ViTDetDataset(self._model_cfg, img_bgr, boxes, handedness,

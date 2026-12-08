@@ -55,6 +55,15 @@ def main() -> int:
         hv_gt = f["frames/hand_valid"][()]
         W, H = f.attrs["image_size"]
 
+    # ---- P0-1 FIX: the model runs at 25 fps, the annotations at 62.5 fps.
+    # Frame i of the model is source frame frame_map[i]; comparing i with i was wrong.
+    meta = json.load(open(os.path.join(demo, "meta.json")))
+    fmap = np.asarray(meta["frame_map_src_index"], dtype=np.int64)
+    c2w = c2w[fmap]
+    hp_gt = hp_gt[fmap]
+    hv_gt = hv_gt[fmap]
+    assert len(fmap) >= len(hd), f"frame map shorter than model output ({len(fmap)} < {len(hd)})"
+
     side_idx = 0 if args.side == "left" else 1
     R_c2w = c2w[:, :3, :3]
     t_c2w = c2w[:, :3, 3]
@@ -71,7 +80,8 @@ def main() -> int:
         if not hd[i]:
             continue
         g = uv[i]
-        m = np.isfinite(g).all(axis=1)
+        # keep only finite joints that are in front of the camera (z > 0)
+        m = np.isfinite(g).all(axis=1) & (zc[i] > 1e-3)
         if m.sum() < 3:
             continue
         gc = g[m].mean(axis=0)

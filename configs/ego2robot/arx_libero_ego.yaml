@@ -27,7 +27,7 @@ depth_model: da3large
 da3_model_root: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/depth-anything-3/models
 da3_model_dir: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/depth-anything-3/models/DA3-LARGE-1.1
 da3_process_res: 504
-depth_stride: 8          # 117 帧 -> 16 帧进 DA3，其余线性插值（官方机制）
+depth_stride: 1          # Phase-2C: 逐帧深度（原为 8，属我加的加速默认值，已改回保真）
 
 # ---- Hand (raw video) ----
 hand_backend: anyhand
@@ -42,6 +42,10 @@ sam3_checkpoint: /scratch2/lijh/Human2Robot/repositories/ego2robot/third_party/s
 sam3_text_prompt: "person"
 
 # ---- Robot (LIBERO -> two-finger gripper) ----
+# Phase-2C canonical baseline 说明:
+#   * 需要环境变量 WILOR_HANDEDNESS_MODE=detector（见 patches/0003-wilor-handedness.patch）
+#   * 需要 patches/0001（is_metric 类型）与 0002（真实焦距）已应用
+#   * 已应用改动仅限：环境兼容 / 数据适配 / 已确认 bug 修复；无阈值扫描、无插值、无换检测器
 robot: Panda
 robot_pool: [Panda]
 use_calibration_base: false
