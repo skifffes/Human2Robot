@@ -80,7 +80,7 @@ def main() -> int:
         "availability": http_code(f"{HF}/facebook/sam3/resolve/main/config.json"),
         "gated": True,
         "local": s, "sha256": None,
-        "status": "BLOCKED: gated, needs an approved HF account token" if not s["exists"] else "downloaded",
+        "status": "downloaded" if s["exists"] else "missing: gated repo, access request required",
     })
 
     # ---- AnyHand / WiLoR (hand) -----------------------------------------
@@ -94,7 +94,7 @@ def main() -> int:
         "revision": "main",
         "availability": http_code(f"{HF}/rolpotamias/WiLoR/resolve/main/detector.pt"),
         "local": stat(wilor), "brother_file": stat(det), "sha256": None,
-        "status": "not downloaded (blocked by MANO licence, see next entry)",
+        "status": "downloaded" if os.path.exists(wilor) else "missing (see MANO entry)",
     })
     models.append({
         "name": "MANO hand model (mano_right.pkl / MANO_RIGHT.pkl)",
@@ -103,7 +103,7 @@ def main() -> int:
         "revision": "n/a",
         "availability": http_code("https://mano.is.tue.mpg.de/"),
         "local": stat(mano), "sha256": None,
-        "status": "BLOCKED: registration-only download, cannot be automated",
+        "status": "downloaded" if os.path.exists(mano) else "missing: registration-only download",
     })
 
     # ---- AnyHand own checkpoints ----------------------------------------
@@ -115,7 +115,7 @@ def main() -> int:
         "revision": "main",
         "availability": http_code("https://github.com/chen-si-cs/AnyHand"),
         "local": stat(anyhand_ckpt), "sha256": None,
-        "status": "BLOCKED: python package 'anyhand' not installable without its weights/MANO",
+        "status": "available via the official fallback backend hand_backend=wilor (AnyHand ships no installable package)",
     })
 
     # ---- ProPainter (hand_inpaint) --------------------------------------
@@ -127,7 +127,7 @@ def main() -> int:
         "revision": "main",
         "availability": http_code("https://github.com/sczhou/ProPainter"),
         "local": stat(pp), "sha256": None,
-        "status": "not downloaded (Google Drive host unreachable / needs interactive download)",
+        "status": "downloaded" if os.path.exists(pp) else "missing (use HF camenduru/ProPainter, not the Drive link)",
     })
 
     payload = {

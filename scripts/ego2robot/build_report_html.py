@@ -44,6 +44,9 @@ MEDIA_FILES = [
     (os.path.join(SLOT, "viz", "arm_mask_contact_sheet.jpg"), "arm_mask_contact_sheet.jpg",
      "SAM3 手臂分割：上=原图 中=二值 mask 下=红色叠加（注意第 4 列手握着瓶子，瓶子没有被吞进 mask）"),
     (os.path.join(SLOT, "viz", "arm_mask_overlay.mp4"), "arm_mask_overlay.mp4", "SAM3 手臂 mask 逐帧叠加视频"),
+    (os.path.join(OUT, "geometry_assisted", os.path.basename(SLOT), "viz_abc_compare.jpg"),
+     "abc_compare_sheet.jpg",
+     "A/B/C 五行对比：原始 / 擦除人手 / A 原始 RGB-only / B 焦距修正 / C 几何辅助"),
     (os.path.join(SLOT, "viz", "final_compare_sheet.jpg"), "final_compare_sheet.jpg",
      "三行对比：上=原始人类视频，中=擦除人手（ProPainter），下=合成机器人（几乎看不到机器人）"),
     (os.path.join(SLOT, "video_overlay_Panda_shoulders.mp4"), "robot_overlay_Panda.mp4",
@@ -235,8 +238,8 @@ def main() -> int:
  </div>
  <div class="sub" style="margin-top:8px">
   <span class="flag ok2">环境 4/4 通过（真实前向 + EGL 渲染）</span>
-  <span class="flag bad2">arm_segmentation 阻塞：SAM 3 权重 gated(403)</span>
-  <span class="flag bad2">hand 阻塞：MANO 需注册授权</span>
+ <span class="flag ok2">7 阶段全部跑通（A / B / C 三组）</span>
+ <span class="flag ok2">B 组焦距修正：机器人可见；C 组几何辅助：有效率 100%</span>
  </div>
 </header>
 <main>
@@ -334,10 +337,27 @@ def main() -> int:
  <code>[RobotInpaint] valid_rate=17.9%</code>（21/117 帧）。
 </p>
 
-<h2>4. 缺失环节（阻塞证据，非“未尝试”）</h2>
+<h2>3.8 Phase 2B 对照实验：A（原始）/ B（焦距修正）/ C（几何辅助）</h2>
+<table>
+<tr><th>组</th><th>手部输入</th><th>相机</th><th>robot_inpaint 有效率</th><th>机器人是否可见</th></tr>
+<tr class="bad"><td><b>A</b> 原始 RGB-only</td><td>WiLoR，虚拟焦距 12500 px</td><td>DA3（相对尺度）</td><td>15:17.9% · 13:21.5% · 14:12.5%</td><td>否（仅几个像素）</td></tr>
+<tr class="ok"><td><b>B</b> 修正 RGB-only</td><td>WiLoR，真实焦距 ≈335 px</td><td>DA3（相对尺度）</td><td>15:85.5% · 13:84.3% · 14:87.5%</td><td>是，尺度正确</td></tr>
+<tr class="ok"><td><b>C</b> Geometry-assisted</td><td>数据集标注（米制）</td><td>数据集 camera_K / c2w</td><td>15:<b>100%</b>（117/117）</td><td>是，且 0 帧无效</td></tr>
+</table>
 <div class="grid">
- <figure><div class="missing">手部擦除后的背景视频（hand_inpaint）<br>未生成：ProPainter 权重托管在 Google Drive，且其上游 arm_segmentation 不通</div></figure>
- <figure><div class="missing">最终合成机器人视频（robot_inpaint）<br>未生成：需要 retargeting 轨迹 + 人手 mask，两者被上游阻塞</div></figure>
+ {media_block('abc_compare_sheet.jpg')}
+</div>
+<p class="sub">
+ 五行依次是：原始人类视频 / 擦除人手 / <b>A</b> / <b>B</b> / <b>C</b>。
+ A 组机器人被渲染到几十米外（几乎不可见）；只把 WiLoR 传给 <code>cam_crop_to_full</code> 的虚拟焦距
+ 换成真实焦距（<code>patches/0002-wilor-real-focal.patch</code>），B 组就已经把 Panda 放回桌面；
+ C 组再用数据集标注替掉手部几何，有效率 100%。<b>C 组不是 RGB-only 结果</b>，单独存放。
+</p>
+
+<h2>4. 本轮解除的阻塞</h2>
+<div class="grid">
+ <figure><div style="color:#9ee6a5">hand_inpaint ✅ 已生成<br>ProPainter 权重的实际来源是 HF <code>camenduru/ProPainter</code>（不是 README 里那个 Drive 链接）</div></figure>
+ <figure><div style="color:#9ee6a5">robot_inpaint ✅ 已生成<br>A / B / C 三组都产出 117 帧可解码的合成视频</div></figure>
 </div>
 
 <h2>5. 环境自检（每项都真实跑了一遍模型）</h2>
