@@ -176,6 +176,8 @@ LoRA epic_5B.ckpt (r=96) / bf16 加载（仅显存所需，结构不变）
 
 ## 7. 生成结果检查
 
+> 可浏览页面：`docs/phase3_report/index.html`（与 Phase 2 同样的形式：一个 index.html + 相对路径 media/）。
+
 官方输出格式固定：**上=输入人手 / 中=生成机器人 / 下=GT 占位**（416×672 纵向三拼）。
 展示用的「Mitty 单独视频」是从中裁出的中间 224 行，未做任何后处理。
 
@@ -228,7 +230,7 @@ LoRA epic_5B.ckpt (r=96) / bf16 加载（仅显存所需，结构不变）
 | 显存 | 13.35 GB（canonical 冷跑峰值） | 27 474 MiB ≈ 28.8 GB（进程峰值） |
 | 单条耗时 | 约 3–4 min（七阶段） | 149–161 s（含加载） |
 
-对照媒体：`docs/phase3_mitty_report/media/compare_<ep>.mp4`，自上而下三条，
+对照媒体：`docs/phase3_report/media/compare_<ep>.mp4`，自上而下三条，
 按归一化时间对齐到 96 帧，空间上三条都按 Mitty 输入的方式中心裁剪（不拉伸）。
 `compare_<ep>.json` 记录了各自取用的源帧号、裁剪窗口与真实时长。
 
@@ -280,8 +282,8 @@ bash scripts/mitty/make_media.sh slot15
 | 基础模型 | `checkpoints/mitty/base_wan22_ti2v_5b/`，28 文件，31.85 GB（逐文件字节校验） |
 | 环境 | py3.12.16 / torch 2.6.0+cu124 / diffusers 0.35.2 / peft 0.17.1 / transformers 4.48.1 |
 | 运行记录 | `logs/mitty/run_<run_id>.json` + `logs/mitty/infer_<run_id>.log`（逐次） |
-| 展示媒体 | `docs/phase3_mitty_report/media/`（20 个，3.6 MB） |
-| HTML | `docs/phase3_mitty_report/html/index.html`（相对路径） |
+| 展示媒体 | `docs/phase3_report/media/`（20 个，3.6 MB） |
+| HTML | `docs/phase3_report/index.html`（相对路径） |
 
 ---
 
