@@ -32,7 +32,8 @@
  <div class="sub" style="margin-top:8px">
   <span class="flag ok2">环境 4/4 通过（真实前向 + EGL 渲染）</span>
  <span class="flag ok2">7 阶段全部跑通（A / B / C 三组）</span>
- <span class="flag ok2">B 组焦距修正：机器人可见；C 组几何辅助：有效率 100%</span>
+ <span class="flag ok2">★ canonical（最终 baseline）：90.6% 有效</span>
+ <span class="flag ok2">C 组几何辅助（诊断）：100%</span>
  </div>
 </header>
 <main>
@@ -98,7 +99,7 @@
  <figure>
   <table>
    <tr><th>geometry-assisted 诊断（右手 60 个可比帧）</th><th>值</th></tr>
-   <tr><td>2D 质心误差</td><td>中位 <b>116.8</b> px（均值 125.65, p90 246.55）</td></tr><tr><td>bbox 对角线比（WiLoR/GT）</td><td>中位 <b>0.232</b></td></tr><tr><td>深度尺度比（WiLoR/GT）</td><td>中位 <b>97.42×</b>（48.47 – 122.71）</td></tr>
+   <tr><td>2D 质心误差</td><td>中位 <b>3.94</b> px（均值 4.43, p90 7.98）</td></tr><tr><td>bbox 对角线比（WiLoR/GT）</td><td>中位 <b>0.897</b></td></tr><tr><td>深度尺度比（WiLoR/GT）</td><td>中位 <b>38.64×</b>（31.1 – 41.2）</td></tr>
   </table>
   <figcaption>RGB-only 结果已落盘后才做比对，标注只用于评估，未参与推理。GT 相机系 z 中位 0.488 m、93.5% 关节落在画面内，说明投影链路可信。</figcaption>
  </figure>
@@ -135,12 +136,17 @@
 <tr><th>组</th><th>手部输入</th><th>相机</th><th>robot_inpaint 有效率</th><th>机器人是否可见</th></tr>
 <tr class="bad"><td><b>A</b> 原始 RGB-only</td><td>WiLoR，虚拟焦距 12500 px</td><td>DA3（相对尺度）</td><td>15:17.9% · 13:21.5% · 14:12.5%</td><td>否（仅几个像素）</td></tr>
 <tr class="ok"><td><b>B</b> 修正 RGB-only</td><td>WiLoR，真实焦距 ≈335 px</td><td>DA3（相对尺度）</td><td>15:85.5% · 13:84.3% · 14:87.5%</td><td>是，尺度正确</td></tr>
+<tr class="ok"><td><b>★ canonical</b>（最终 baseline）</td><td>WiLoR，真实焦距 + 检测器判手</td><td>DA3（stride=1）</td><td>15:<b>90.6%</b>（106/117）</td><td>是，可见帧 80.3%</td></tr>
 <tr class="ok"><td><b>C</b> Geometry-assisted</td><td>数据集标注（米制）</td><td>数据集 camera_K / c2w</td><td>15:<b>100%</b> · 13:<b>100%</b> · 14:<b>89.0%</b></td><td>是；slot 14 的 15 帧无效已查实为「手出画」（GT 关节在画面内仅 2.9%）</td></tr>
 </table>
 <div class="grid">
  <figure><a href="media/abc_compare_sheet.jpg" target="_blank"><img src="media/abc_compare_sheet.jpg" /></a><figcaption>A/B/C 五行对比：原始 / 擦除人手 / A 原始 RGB-only / B 焦距修正 / C 几何辅助</figcaption></figure>
 </div>
-<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">三组完整视频（117 帧，可直接播放对比）</h3>
+<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">最终 baseline（canonical）</h3>
+<div class="grid">
+ <figure><video src="media/overlay_canonical.mp4" controls loop muted playsinline></video><figcaption>★ 最终 baseline（canonical）：焦距修正 + 左右手修正后，纯 RGB-only，有效率 90.6%，机器人可见帧 80.3%</figcaption></figure>
+</div>
+<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">四组完整视频（117 帧，可直接播放对比）</h3>
 <div class="grid">
  <figure><video src="media/overlay_A.mp4" controls loop muted playsinline></video><figcaption>A 组（原始 RGB-only，虚拟焦距）：机器人被渲染到几十米外，几乎不可见</figcaption></figure>
  <figure><video src="media/overlay_B.mp4" controls loop muted playsinline></video><figcaption>B 组（焦距修正后，仍是纯 RGB-only）：Panda 落在桌面、跟随手</figcaption></figure>

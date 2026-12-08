@@ -48,6 +48,9 @@ MEDIA_FILES = [
      "A 组（原始 RGB-only，虚拟焦距）：机器人被渲染到几十米外，几乎不可见"),
     (os.path.join(OUT, "rgb_only_fixed", os.path.basename(SLOT), "video_overlay_Panda_shoulders.mp4"),
      "overlay_B.mp4", "B 组（焦距修正后，仍是纯 RGB-only）：Panda 落在桌面、跟随手"),
+    (os.path.join(OUT, "canonical", os.path.basename(SLOT), "video_overlay_Panda_shoulders.mp4"),
+     "overlay_canonical.mp4",
+     "★ 最终 baseline（canonical）：焦距修正 + 左右手修正后，纯 RGB-only，有效率 90.6%，机器人可见帧 80.3%"),
     (os.path.join(OUT, "geometry_assisted", os.path.basename(SLOT), "video_overlay_Panda_shoulders.mp4"),
      "overlay_C.mp4", "C 组（geometry-assisted，仅诊断用）：用数据集标注作手部几何，100% 帧有效"),
     (os.path.join(OUT, "geometry_assisted", os.path.basename(SLOT), "viz_abc_compare.jpg"),
@@ -245,7 +248,8 @@ def main() -> int:
  <div class="sub" style="margin-top:8px">
   <span class="flag ok2">环境 4/4 通过（真实前向 + EGL 渲染）</span>
  <span class="flag ok2">7 阶段全部跑通（A / B / C 三组）</span>
- <span class="flag ok2">B 组焦距修正：机器人可见；C 组几何辅助：有效率 100%</span>
+ <span class="flag ok2">★ canonical（最终 baseline）：90.6% 有效</span>
+ <span class="flag ok2">C 组几何辅助（诊断）：100%</span>
  </div>
 </header>
 <main>
@@ -348,12 +352,17 @@ def main() -> int:
 <tr><th>组</th><th>手部输入</th><th>相机</th><th>robot_inpaint 有效率</th><th>机器人是否可见</th></tr>
 <tr class="bad"><td><b>A</b> 原始 RGB-only</td><td>WiLoR，虚拟焦距 12500 px</td><td>DA3（相对尺度）</td><td>15:17.9% · 13:21.5% · 14:12.5%</td><td>否（仅几个像素）</td></tr>
 <tr class="ok"><td><b>B</b> 修正 RGB-only</td><td>WiLoR，真实焦距 ≈335 px</td><td>DA3（相对尺度）</td><td>15:85.5% · 13:84.3% · 14:87.5%</td><td>是，尺度正确</td></tr>
+<tr class="ok"><td><b>★ canonical</b>（最终 baseline）</td><td>WiLoR，真实焦距 + 检测器判手</td><td>DA3（stride=1）</td><td>15:<b>90.6%</b>（106/117）</td><td>是，可见帧 80.3%</td></tr>
 <tr class="ok"><td><b>C</b> Geometry-assisted</td><td>数据集标注（米制）</td><td>数据集 camera_K / c2w</td><td>15:<b>100%</b> · 13:<b>100%</b> · 14:<b>89.0%</b></td><td>是；slot 14 的 15 帧无效已查实为「手出画」（GT 关节在画面内仅 2.9%）</td></tr>
 </table>
 <div class="grid">
  {media_block('abc_compare_sheet.jpg')}
 </div>
-<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">三组完整视频（117 帧，可直接播放对比）</h3>
+<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">最终 baseline（canonical）</h3>
+<div class="grid">
+ {media_block('overlay_canonical.mp4')}
+</div>
+<h3 style="margin:22px 0 10px;font-size:15px;color:#9fd0ff">四组完整视频（117 帧，可直接播放对比）</h3>
 <div class="grid">
  {media_block('overlay_A.mp4')}
  {media_block('overlay_B.mp4')}
