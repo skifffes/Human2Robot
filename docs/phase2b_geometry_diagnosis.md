@@ -237,7 +237,7 @@ cat outputs/ego2robot/rgb_only/15_libero_object_task02_demo_34/cam_intrinsics.js
 
 ### 7.3 视觉结果（本阶段的核心交付）
 
-`docs/phase2_report/media/fixed_compare_sheet.jpg` —— **四行对比**，同一帧从上到下：
+`docs/phase2_report/media/abc_compare_sheet.jpg` —— 五行对比（后续加入了 C 组），同一帧从上到下：
 
 1. **原始人类视频**
 2. **擦除人手后的背景**（ProPainter）
@@ -293,10 +293,10 @@ $PY scripts/ego2robot/run_stage.py --stage robot_inpaint --demo-dir $D --set rob
 |---|---|
 | 97.4× 来源定位 | ✅ 定到 `cam_crop_to_full(focal_length=...)`，并用数值验证 |
 | **B 组（修正后 RGB-only）** | ✅ **已完成**，`outputs/ego2robot/rgb_only_fixed/15_...`，有效率 85.5 %，机器人可见 |
-| 并排对比（原图/擦除/修正前/修正后） | ✅ `fixed_compare_sheet.jpg` |
+| 并排对比（原图/擦除/修正前/修正后） | ✅ `abc_compare_sheet.jpg` |
 | C 组（geometry-assisted） | ❌ 未做（仍需 §3.2 的 DA3 尺度桥接 + 25→21 关节适配） |
 | slot 13 / 14 的 B 组 | ❌ 未做（同一命令换 slot 即可，约 2.5 min/条） |
-| HTML 结果页更新 | ❌ 未做（本轮无时间；新增的是 `docs/phase2_report/media/fixed_compare_sheet.jpg`，可直接引用） |
+| HTML 结果页更新 | ❌ 未做（本轮无时间；新增的是 `docs/phase2_report/media/abc_compare_sheet.jpg`，可直接引用） |
 | A 组 baseline 保留 | ✅ `outputs/ego2robot/rgb_only/` 未被覆盖 |
 
 ---

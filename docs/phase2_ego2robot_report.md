@@ -547,7 +547,7 @@ RGB-only 结果已经落盘后，再用 LIBERO-Ego 自带的手部/相机标注�
 | `scripts/ego2robot/diag_hand_vs_gt.py` | geometry-assisted 诊断（GT 投影 vs WiLoR，独立目录） |
 | `scripts/ego2robot/run_stage.py` | 增加 `torch.load(weights_only=False)` 兼容补丁（含原因注释） |
 | `docs/phase2_report/media/hand_overlay_sheet.jpg` | 检出/漏检的可视化证据 |
-| `docs/phase2_report/media/hand_diag_right.json` | 诊断逐帧明细 |
+| `docs/phase2_report/hand_diag_right.json` | 诊断逐帧明细 |
 | `docs/stage_hand_wilor4.log` | `hand` 阶段完整日志 |
 
 ## H. 复现命令（本轮）
