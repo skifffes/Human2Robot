@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<title>Phase 4 — RoboTryOn（LIBERO-Ego）</title>
+<style>
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:#0f1216;color:#d8dee6;margin:0;padding:28px;line-height:1.62}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:17px;margin:32px 0 12px;color:#9fd0ff;border-bottom:1px solid #223;padding-bottom:6px}
+h3{font-size:15px;margin:24px 0 10px;color:#cfe3ff}
+.sub{color:#8b98a8;font-size:12.5px}
+.flag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:11px;margin:3px 6px 3px 0;background:#1b2430;border:1px solid #2b3a4c}
+.flag.ok2{border-color:#2f6b45;color:#9ee6a5}
+.flag.bad2{border-color:#7a3b3b;color:#f0a0a0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+figure{margin:0;background:#151b23;border:1px solid #223040;border-radius:8px;padding:8px}
+figure video,figure img{width:100%;display:block;border-radius:4px}
+figcaption{font-size:12px;color:#8b98a8;margin-top:7px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 4px}
+th,td{border:1px solid #223040;padding:6px 9px;text-align:left} th{background:#161e28;color:#9fd0ff}
+code{background:#1b2430;padding:1px 5px;border-radius:4px;font-size:12px}
+.note{background:#161e28;border-left:3px solid #4a7fb5;padding:10px 14px;margin:12px 0;font-size:13px}
+.note.bad{border-left-color:#a04a4a}
+.flow{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.step{flex:1 1 180px;background:#151b23;border:1px solid #223040;border-radius:8px;padding:10px 12px;font-size:12.5px}
+.step b{display:block;color:#9fd0ff;font-size:13px;margin-bottom:4px}
+</style></head><body>
+
+<h1>Phase 4 — RoboTryOn：虚拟试穿式 Human→Robot 转换（LIBERO-Ego）</h1>
+<div class="sub">官方源码 <code>ryan-seungyong-lee/RoboTryOn @ ba0b2dd</code>　·　官方权重 <code>RyanL22/RoboTryOn</code>（3.98 GB）　·　2026-12-09</div>
+<div style="margin-top:10px">
+ <span class="flag ok2">源码已固定</span>
+ <span class="flag ok2">官方权重已下载校验</span>
+ <span class="flag ok2">独立环境可 import</span>
+ <span class="flag bad2">端到端推理未完成：基础模型 211.71 GB 未下载</span>
+</div>
+
+<h2>1. 官方方法结构（按源码核实）</h2>
+<p class="sub">RoboTryOn 把 human→robot 当作「虚拟试穿」：<b>保留运动</b>，把「人」这个载体换成目标机器人。</p>
+<div class="flow">
+ <div class="step"><b>① Preprocessing</b>HaWoR 手部重建 + SAM3 mask + 关键帧选择 + 手部骨架重定向到目标机器人<br><code>preprocessing/prepare_human_clip.py</code>（fps 20）</div>
+ <div class="step"><b>② Keyframe translation</b>FLUX.2-[klein] 9B + 官方 LoRA，把关键帧里的人换成机器人<br><code>scripts/infer_keyframes.py</code></div>
+ <div class="step"><b>③ Video synthesis</b>LTX-2.5 + in-context LoRA，以手部骨架流为条件生成中间运动<br><code>scripts/infer_video.py</code>（1024×576, 20 fps）</div>
+ <div class="step"><b>④ Action labeling</b>DA-V2-L + flow-matching 动作头，再用重建手腕修正<br><code>scripts/label_actions.py</code> / <code>correct_wrists.py</code></div>
+</div>
+
+<h2>2. RoboTryOn 在这一轮的结果</h2>
+<div class="note bad">
+<b>没有生成视频。</b>不是“跑挂了”，而是所需的基础模型在本窗口内下不完：
+<ul>
+<li><code>FLUX.2-klein-base-9B</code> = <b>49.26 GB</b>（34 文件）</li>
+<li><code>LTX-2.5-Diffusers</code> = <b>162.45 GB</b>（81 文件）</li>
+<li>合计 <b>211.71 GB</b>；服务器无外网，经隧道实测 5–9 MB/s ⇒ <b>6.5–12 小时</b></li>
+</ul>
+另外，官方未分发目标机器人 URDF（<code>gr1.yaml</code> 里写着 “not distributed here”），
+没有它就无法把手部骨架重定向到机器人；官方 <code>mujoco==3.11.0</code> 在 PyPI 上并不存在（最高 4.1.0）。
+因此按 prompt 要求：<b>如实记录阻塞，不用别的模型冒充 RoboTryOn</b>。
+</div>
+
+<h2>3. 已有两种方法的并排预览（供对照）</h2>
+<div class="note">下面是 Phase 2/3 已完成的两条路线，同一批 LIBERO-Ego 片段。每段视频自上而下：
+<b>原始人类视频 / Ego2Robot canonical / Mitty</b>（按归一化时间对齐、统一空间裁剪）。
+RoboTryOn 的位置暂时为空——本轮没有它的输出。</div>
+<div class="grid">
+ <figure><video src="../phase3_report/media/compare_slot15.mp4" controls loop playsinline></video>
+  <figcaption>slot 15 · libero_object/task02/demo_34（基础抓放）</figcaption></figure>
+ <figure><video src="../phase3_report/media/compare_slot13.mp4" controls loop playsinline></video>
+  <figcaption>slot 13 · libero_object/task02/demo_23（强遮挡）</figcaption></figure>
+ <figure><video src="../phase3_report/media/compare_slot14.mp4" controls loop playsinline></video>
+  <figcaption>slot 14 · libero_object/task00/demo_08（手部频繁出画）</figcaption></figure>
+</div>
+
+<h2>4. 本轮已核实的事实</h2>
+<table>
+<tr><th>项</th><th>实测</th></tr>
+<tr><td>官方源码 commit</td><td><code>ba0b2dd1c6c1236d2a586c39e805abe870bd4964</code>（2026-11-05）+0900</td></tr>
+<tr><td>官方权重</td><td>3.98 GB / 7 文件，逐字节校验（idm 2.51 GB、video LoRA 1.31 GB、image LoRA 0.44 GB、x_embedder 8.4 MB）</td></tr>
+<tr><td>基础模型</td><td>FLUX.2-klein-base-9B 49.26 GB；LTX-2.5-Diffusers 162.45 GB；DA-V2-L ≈1.3 GB</td></tr>
+<tr><td>独立环境</td><td><code>environments/robotryon</code>：py3.12.16 / torch 2.6.0+cu124 / diffusers 0.43.0</td></tr>
+<tr><td>可 import</td><td><code>robotryon.{embodiment,skel​eton,image,idm}</code> 全部通过；<code>robotryon.video.pipeline</code> 失败</td></tr>
+<tr><td>video 阶段阻塞</td><td><code>diffusers.pipelines.ltx2</code> 内部版本门：模块要求 <code>huggingface-hub&lt;1.0</code>，而 diffusers 0.43 要求 <code>&ge;1.32</code>，二者冲突 → 上游不一致</td></tr>
+<tr><td>preprocess 依赖</td><td><code>mujoco==3.11.0</code> 在 PyPI 不存在（可用 3.0.0–4.1.0），属上游打包错误</td></tr>
+<tr><td>单目支持</td><td>官方支持：<code>input.stereo=false</code>、<code>views: mono</code>、<code>input.videos</code> 只给一个视角</td></tr>
+</table>
+
+<h2>5. 继续所需（按顺序）</h2>
+<div class="note">
+① 后台下载两个基础模型（约 7.4 h @ 8 MB/s）→ ② 自备目标机器人 embodiment（URDF + 17 关键点 + 相机 + retarget；
+建议先用 MuJoCo 自带 Panda，Phase 2 已验证可渲染）→ ③ 单目适配（25 fps → 官方 20 fps，单视角）→
+④ 安装 HaWoR 独立环境（MANO 权重已有）→ ⑤ 先跑 <code>stages=[preprocess,keyframes,video]</code>，再考虑 IDM。
+</div>
+
+<p class="sub" style="margin-top:26px">本页所有路径均为相对路径；与 <code>docs/phase3_report/</code> 一起拷贝即可离线浏览。</p>
+</body></html>

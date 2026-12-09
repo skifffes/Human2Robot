@@ -1,0 +1,7 @@
+README.md	1438
+idm/config.json	2614
+idm/experiment_cfg/metadata.json	96805
+idm/model.safetensors	2512228128
+image/pytorch_lora_weights.safetensors	444621672
+image/x_embedder.safetensors	8388704
+video/pytorch_lora_weights.safetensors	1308752560
