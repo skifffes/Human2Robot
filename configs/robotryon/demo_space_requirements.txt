@@ -1,0 +1,17 @@
+# RoboTryOn Demo Space requirements (hf.co/spaces/RyanL22/RoboTryOn), fetched 2026-12-09
+# This is the only place where the real environment is documented: note that diffusers is
+# a git revision, not a PyPI release -- the PyPI 0.43.0 ltx2 module is inconsistent.
+torch==2.8.0
+torchvision==0.23.0
+diffusers @ git+https://github.com/huggingface/diffusers@90b4e34e79a86ec5e7f2437634fe95ecd2108796
+transformers==5.15.0
+peft==0.20.0
+accelerate==1.14.0
+safetensors
+huggingface_hub
+numpy<2
+scipy
+opencv-python-headless
+pillow
+pyyaml
+tqdm

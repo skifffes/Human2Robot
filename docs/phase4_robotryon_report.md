@@ -13,8 +13,8 @@
 | 项 | 状态 | 证据 |
 |---|---|---|
 | 官方源码 | ✅ 已 checkout `ba0b2dd` | `repositories/robotryon` |
-| 官方权重 | ⚠️ **4/7 文件完成校验**；3 个大文件在窗口末尾仍在下载（原因见 §5.1） | `checkpoints/robotryon/RoboTryOn` |
-| 独立环境 | ✅ `environments/robotryon/`（py3.12 + torch 2.6.0+cu124） | §4 |
+| 官方权重 | ⚠️ **5/7 文件完成校验**（含 image LoRA）；idm 与 video 两个大文件在窗口末尾仍在下载（见 §5.1） | `checkpoints/robotryon/RoboTryOn` |
+| 独立环境 | ✅ `environments/robotryon/`（py3.12 + torch 2.6 + diffusers 0.40.0.dev0 + transformers 5.15） | §4 |
 | 包安装 | ✅ `pip install -e ".[gen]"`，`import robotryon` 通过 | §4 |
 | 官方配置 | ✅ `configs/pipeline.yaml` 可解析，四阶段参数已记录 | §3 |
 | 基础模型 | ❌ 未下载（FLUX.2-klein 49.26 GB + LTX-2.5 162.45 GB） | §5 |
@@ -45,9 +45,9 @@
 | `idm/config.json` | 2 614 |
 | `README.md` | 1 438 |
 
-**实际完成情况**：`idm/config.json`、`idm/experiment_cfg/metadata.json`、`image/x_embedder.safetensors`、
-`README.md` 四个小文件已逐字节校验；`idm/model.safetensors`、`image/pytorch_lora_weights.safetensors`、
-`video/pytorch_lora_weights.safetensors` 三个大文件在 23:00 时仍处于部分下载状态。
+**实际完成情况（23:00 前最后一次测量）**：`README.md`、`idm/config.json`、`idm/experiment_cfg/metadata.json`、
+`image/x_embedder.safetensors`、**`image/pytorch_lora_weights.safetensors`（0.44 GB）** 五个文件已逐字节校验；
+`idm/model.safetensors`（583/2395 MB）与 `video/pytorch_lora_weights.safetensors`（785/1248 MB）仍在下载。
 `scripts/robotryon/fetch_official.sh` 可续传（`curl -C -` / 分片 range）。
 
 > 这三个 `.safetensors` **不是完整模型**，而是三阶段各自的适配器：
@@ -142,11 +142,41 @@ environments/robotryon/bin/python -m pip install --no-binary=:all: -e "repositor
 |---|---|
 | Python | 3.12.16 |
 | torch | 2.6.0+cu124（官方建议 2.5，2.6 可用） |
-| diffusers | 0.43.0（官方要求 image ≥0.39、video ≥0.40，一条满足） |
+| diffusers | **0.40.0.dev0**（按 Demo 钉的 git revision `90b4e34` 安装；PyPI 0.43 的 ltx2 是坏的） |
+| transformers | 5.15.0（Demo 钉版本）+ tokenizers 0.22.2 |
 | `import robotryon` | 通过 |
 | 配置解析 | `configs/pipeline.yaml` 通过 |
 
-### 4.1 依赖冲突：`diffusers.pipelines.ltx2` 无法导入
+### 4.1 依赖冲突：`diffusers.pipelines.ltx2` 无法导入（已用官方 Demo 的钉版本复现）
+
+官方 Demo Space（`RyanL22/RoboTryOn`）的 `requirements.txt` 才是真实环境：
+
+```
+torch==2.8.0  torchvision==0.23.0
+diffusers @ git+https://github.com/huggingface/diffusers@90b4e34e79a86ec5e7f2437634fe95ecd2108796
+transformers==5.15.0  peft==0.20.0  accelerate==1.14.0  numpy<2
+```
+
+注意 **diffusers 是 git revision，不是 PyPI 版本** —— 这解释了为什么 PyPI 上的 0.43.0 里 `ltx2` 模块是坏的。
+我按这个 revision 重装后，`diffusers` 变成 `0.40.0.dev0`，然后一路追到了真正的死锁：
+
+| 组合 | 结果 |
+|---|---|
+| diffusers 0.43.0（PyPI）+ hub 2.6.0 | `ltx2` 模块要求 `huggingface-hub<1.0`，而 0.43 要求 `>=1.32` → 冲突 |
+| diffusers@90b4e34 + hub 0.36.2 | 版本门通过，但下一步缺 `Gemma3ForConditionalGeneration` → 需要 transformers 5.x |
+| + transformers 5.15.0 | 报 `cannot import name 'is_offline_mode'` → 又要求 hub ≥ 1.0 |
+| + hub 1.33.0 / tokenizers 0.22.2（最终状态） | transformers 5.15 正常，`image`/`idm`/`embodiment` 均可 import，**`ltx2` 仍要求 hub<1.0** |
+
+也就是说：**`ltx2` 的版本门（`hub<1.0`）与 transformers 5.15 的硬需求（`hub>=1.0`）互斥**，
+即使用官方 Demo 钉的版本组合也无法同时满足。这是上游发布物的不一致，不是我们的环境没配对。
+（可能他们的 Demo 只在镜像里带了一个打过补丁的 diffusers；仓库没有暴露这个补丁。）
+
+本轮按 prompt「不擅自改人家代码」的要求：**记录、不硬改**。
+`robotryon.{embodiment,skeleton,image,idm}` 四个子模块导入正常，说明图像阶段与 IDM 阶段的代码可用。
+
+<details><summary>最初在 PyPI 版本上的报错（保留作为证据）</summary>
+
+### 4.1.0 依赖冲突：`diffusers.pipelines.ltx2` 无法导入
 
 `src/robotryon/video/pipeline.py:36` 直接 `from diffusers.pipelines.ltx2 import LTX2InContextPipeline`。
 实测（diffusers 0.43.0，PyPI 最新）：
