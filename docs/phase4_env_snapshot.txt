@@ -1,0 +1,8 @@
+=== 最终环境快照 ===
+torch 2.6.0+cu124
+diffusers 0.40.0.dev0
+transformers 5.15.0
+tokenizers 0.22.2
+hub 1.33.0
+=== 权重 ===
+2.0G	checkpoints/robotryon/RoboTryOn
