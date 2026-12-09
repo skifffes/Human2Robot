@@ -13,7 +13,7 @@
 | 项 | 状态 | 证据 |
 |---|---|---|
 | 官方源码 | ✅ 已 checkout `ba0b2dd` | `repositories/robotryon` |
-| 官方权重 | ⚠️ **5/7 文件完成校验**（含 image LoRA）；idm 与 video 两个大文件在窗口末尾仍在下载（见 §5.1） | `checkpoints/robotryon/RoboTryOn` |
+| 官方权重 | ✅ **7/7 文件完成**，4.0 GB，逐字节 + safetensors 头校验 | `checkpoints/robotryon/RoboTryOn` |
 | 独立环境 | ✅ `environments/robotryon/`（py3.12 + torch 2.6 + diffusers 0.40.0.dev0 + transformers 5.15） | §4 |
 | 包安装 | ✅ `pip install -e ".[gen]"`，`import robotryon` 通过 | §4 |
 | 官方配置 | ✅ `configs/pipeline.yaml` 可解析，四阶段参数已记录 | §3 |
@@ -45,9 +45,20 @@
 | `idm/config.json` | 2 614 |
 | `README.md` | 1 438 |
 
-**实际完成情况（23:00 前最后一次测量）**：`README.md`、`idm/config.json`、`idm/experiment_cfg/metadata.json`、
-`image/x_embedder.safetensors`、**`image/pytorch_lora_weights.safetensors`（0.44 GB）** 五个文件已逐字节校验；
-`idm/model.safetensors`（583/2395 MB）与 `video/pytorch_lora_weights.safetensors`（785/1248 MB）仍在下载。
+**完成情况：7/7 全部完成**（4.0 GB）。除了逐字节比对大小，还用 `safetensors.safe_open` 读头验证了内容：
+
+| 文件 | 张量数 | 首个键 |
+|---|---|---|
+| `image/pytorch_lora_weights.safetensors` | 160 | `transformer.single_transformer_blocks.0.attn.to_out.lora_A…`（FLUX.2 单流块） |
+| `image/x_embedder.safetensors` | 1 | `x_embedder.weight` |
+| `video/pytorch_lora_weights.safetensors` | 960 | `transformer.transformer_blocks.0.attn1.to_k.lora_A.weight`（LTX transformer） |
+| `idm/model.safetensors` | 651 | `action_head.action_decoder.layer1.weight` |
+
+`idm/config.json` 还暴露了 IDM 的真实形状与来源：
+`action_dim: 66`、`action_horizon: 20`，动作头的 `_target_` 是
+**`gr00t.model.action_head.flow_matching_action_head_idm.FlowMatchingActionHeadIDM`** ——
+即 IDM 依赖 NVIDIA **GR00T** 的动作头实现，而 `pyproject.toml` 里没有声明这个依赖。
+这是第四个需要额外获取的外部件（§5 表里未列，单独在此记录）。
 `scripts/robotryon/fetch_official.sh` 可续传（`curl -C -` / 分片 range）。
 
 > 这三个 `.safetensors` **不是完整模型**，而是三阶段各自的适配器：
@@ -194,7 +205,34 @@ but found huggingface-hub==2.6.0
 
 `robotryon.{embodiment,skeleton,image,idm}` 四个子模块导入正常，说明图像阶段与 IDM 阶段的代码是可用的。
 
-### 4.2 官方依赖的一处硬错误
+### 4.2 目标机器人资产：唯一的真实缺口（已用代码验证）
+
+`load_embodiment()` 有两个前置条件，都用官方代码跑出来了：
+
+1. **mujoco 版本硬校验**：
+   ```
+   RuntimeError: mujoco 3.1.6 != 3.11.0: newer versions break site-based camera poses
+   without an error. Install mujoco==3.11.0 or set ROBOTRYON_ALLOW_ANY_MUJOCO=1.
+   ```
+   而 `mujoco==3.11.0` 在 PyPI 上不存在（见 §4.3）。官方自己给了逃生开关
+   `ROBOTRYON_ALLOW_ANY_MUJOCO=1`，属于“按作者提供的方式绕过”，不算改代码。
+2. 设了开关后，卡点变成一个干净的文件缺失：
+   ```
+   FileNotFoundError: robot model not found: configs/embodiments/path/to/GR1T1_fourier_hand_6dof.urdf
+   ```
+
+`load_spec()` 本身解析官方 `gr1.yaml` 完全正常：44 个关节、左右手 17 个关键点、
+`ego_view` 相机、retarget 关节表都在。也就是说 **spec 这一层我们能用，缺的只是 URDF 文件本身**。
+
+另外：`gr1.yaml` 的手部有 17 个关键点（5 指），是**灵巧手**形态；MuJoCo 自带的 Franka Panda 是
+两指夹爪，无法提供这套 17 点骨架与手指 retarget 关节，因此 **Panda 不能作为本方法的 target embodiment**
+（这一点修正了我最初的设想：不是“随便找个 URDF”就行，必须是有多指手的机器人）。
+
+此外，官方 Demo Space 也只放代码与预处理的视频，说明里明确写着
+“neither the embodiment models nor the text encoders are needed here”，
+即 **URDF 在仓库、权重仓库、Demo Space 三处都没有分发**。
+
+### 4.3 官方依赖的一处硬错误
 
 ```
 ERROR: Could not find a version that satisfies the requirement mujoco==3.11.0
@@ -218,7 +256,7 @@ ERROR: Could not find a version that satisfies the requirement mujoco==3.11.0
 | **SAM3** | 已有 | Phase 2 已装好并验证 |
 | **分阶段环境** | 官方建议每阶段一个 env | image/video 的 diffusers 版本要求不同（≥0.39 / ≥0.40）；本环境用 0.43 同时满足 |
 
-### 5.1 官方 ckpt 为什么也没下完（含我方一次误操作）
+### 5.1 官方 ckpt 的下载过程（已完成，但中途被我误伤过一次）
 
 这一项本来在 8–13 分钟内就能完成，但出现了两件事：
 
@@ -230,8 +268,8 @@ ERROR: Could not find a version that satisfies the requirement mujoco==3.11.0
    这是我的操作错误，不是上游或环境问题。续传脚本 `scripts/robotryon/fetch_official.sh` 不受影响，
    重跑即可从头恢复。
 
-**结论**：23:00 时的真实状态是「4/7 文件已校验 + 3 个大文件部分下载（合计约 0.3 GB / 3.78 GB）」，
-报告不把它写成“已完成”。
+**结局**：误删之后改用整文件 `curl -C -` 重下，22:38 补齐 **7/7**（4.0 GB），并做了 safetensors 头校验。
+整个过程暴露的问题是“分片 worker 会静默退出、需要能续传的清理流程”，已写进 `fetch_official.sh` 的使用说明。
 
 计算一下时间轴：本窗口约 70 分钟，其中 13 分钟用于下载 3.98 GB 官方权重，剩下不足 1 小时，
 而基础模型即使按最快 9 MB/s 也需要 6.5 小时。**这不是“没尝试”，是物理带宽不够。**

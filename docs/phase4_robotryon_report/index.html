@@ -28,9 +28,9 @@ code{background:#1b2430;padding:1px 5px;border-radius:4px;font-size:12px}
 <div class="sub">官方源码 <code>ryan-seungyong-lee/RoboTryOn @ ba0b2dd</code>　·　官方权重 <code>RyanL22/RoboTryOn</code>（3.98 GB）　·　2026-12-09</div>
 <div style="margin-top:10px">
  <span class="flag ok2">源码已固定</span>
- <span class="flag ok2">官方权重 5/7 已校验</span>
+ <span class="flag ok2">官方权重 7/7 已校验（4.0 GB）</span>
  <span class="flag ok2">独立环境可 import</span>
- <span class="flag bad2">端到端推理未完成：基础模型 211.71 GB 未下载</span>
+ <span class="flag bad2">端到端推理未完成：基础模型 211.71 GB 未下载 + 缺灵巧手 URDF</span>
 </div>
 
 <h2>1. 官方方法结构（按源码核实）</h2>
@@ -72,12 +72,14 @@ RoboTryOn 的位置暂时为空——本轮没有它的输出。</div>
 <table>
 <tr><th>项</th><th>实测</th></tr>
 <tr><td>官方源码 commit</td><td><code>ba0b2dd1c6c1236d2a586c39e805abe870bd4964</code>（2026-11-05）+0900</td></tr>
-<tr><td>官方权重</td><td>3.98 GB / 7 文件；<b>5 个已逐字节校验</b>（含 image LoRA 0.44 GB），idm 与 video LoRA 仍在下载（浏览器关闭前最后一次测量）</td></tr>
+<tr><td>官方权重</td><td>3.98 GB / 7 文件，<b>全部完成</b>：逐字节比对 + safetensors 头校验（image LoRA 160 张量、video LoRA 960 张量、IDM 651 张量）</td></tr>
+<tr><td>IDM 额外依赖</td><td><code>idm/config.json</code> 的动作头指向 <b>NVIDIA GR00T</b>（<code>gr00t.model.action_head…</code>，action_dim 66 / horizon 20），<code>pyproject.toml</code> 未声明</td></tr>
 <tr><td>基础模型</td><td>FLUX.2-klein-base-9B 49.26 GB；LTX-2.5-Diffusers 162.45 GB；DA-V2-L ≈1.3 GB</td></tr>
 <tr><td>独立环境</td><td><code>environments/robotryon</code>：py3.12.16 / torch 2.6.0+cu124 / diffusers 0.43.0</td></tr>
 <tr><td>可 import</td><td><code>robotryon.{embodiment,skel​eton,image,idm}</code> 全部通过；<code>robotryon.video.pipeline</code> 失败</td></tr>
 <tr><td>video 阶段阻塞</td><td><code>diffusers.pipelines.ltx2</code> 内部版本门：模块要求 <code>huggingface-hub&lt;1.0</code>，而 diffusers 0.43 要求 <code>&ge;1.32</code>，二者冲突 → 上游不一致</td></tr>
-<tr><td>preprocess 依赖</td><td><code>mujoco==3.11.0</code> 在 PyPI 不存在（可用 3.0.0–4.1.0），属上游打包错误</td></tr>
+<tr><td>preprocess 依赖</td><td><code>mujoco==3.11.0</code> 在 PyPI 不存在（可用 3.0.0–4.1.0），属上游打包错误；代码里有硬校验，官方给了逃生开关 <code>ROBOTRYON_ALLOW_ANY_MUJOCO=1</code></td></tr>
+<tr><td>目标机器人资产</td><td>官方 <code>gr1.yaml</code> 指向的 URDF 在<b>仓库 / 权重仓库 / Demo Space 三处都没有</b>；<code>load_spec</code> 能解析（44 关节、17 关键点/手），<code>load_embodiment</code> 报 <code>robot model not found</code>。且该方法要求<b>灵巧手</b>，两指 Panda 不适用</td></tr>
 <tr><td>单目支持</td><td>官方支持：<code>input.stereo=false</code>、<code>views: mono</code>、<code>input.videos</code> 只给一个视角</td></tr>
 </table>
 
