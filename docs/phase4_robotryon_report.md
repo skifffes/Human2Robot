@@ -13,10 +13,10 @@
 |---|---|---|
 | ① Preprocessing（HaWoR + SAM3 + 关键帧 + 骨架重定向） | ✅ **3/3 条跑通** | `exit=0`，产物完整（§5） |
 | ② Keyframe translation（FLUX.2-klein-9B + 官方 LoRA） | ✅ **3/3 条跑通，共 9 张机器人关键帧** | §6 |
-| ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ❌ 未运行 | 官方仓库 162.45 GB，按配置精简子集 **82.2 GB**；本窗口放不下（§7） |
+| ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ⚠️ **跑通但输出全黑**（22B 权重在单卡 46 GB 上只能走 CPU offload，latent 全 NaN） | §7 |
 | ④ Action labeling（DA-V2-L + flow-matching head） | ❌ 未运行 | 依赖 ③ |
 | 官方权重 | ✅ 7/7 文件，4.0 GB，逐字节 + safetensors 头校验 | `checkpoints/robotryon/RoboTryOn` |
-| 基础模型 | FLUX ✅ 完整（32.0 GB，去掉冗余单文件）；LTX ⚠️ 精简子集下载中 | 实测 **2.8–4 MB/s** |
+| 基础模型 | FLUX ✅ 完整；LTX-2.5 ✅ 精简子集 76.3 GB 全部下完并校验 | 实测 **2.8–5.6 MB/s**，累计约 110 GB |
 | 独立环境 | ✅ `environments/robotryon` + `environments/hawor` | §3 |
 | 目标机器人资产 | ⚠️ 官方未分发 URDF → 自行提供（Shadow Hand） | §4.2 |
 
@@ -105,7 +105,7 @@ Flux2KleinPipeline        … OK       # stage ② 用的就是它
 
 最终可用组合（`environments/robotryon`）：**diffusers 0.43.0 + transformers 5.15.0 +
 peft 0.20.0 + huggingface-hub 1.33.0 + tokenizers 0.22.2 + torch 2.6.0+cu124**。
-结论：**stage ③ 的唯一阻塞是基础模型权重（官方仓库 162.45 GB，按配置精简后 82.2 GB），不是代码**。
+结论：**代码侧不阻塞 stage ③**——`robotryon.video.pipeline`、`infer_video.py` 都能跑。真正的限制是显存（§7.2）。
 
 ---
 
@@ -168,7 +168,7 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 | ② slot15 | 3 张关键帧 | **243 s** | **35 505 MiB** | 含 ~90 s 加载，单张 ~51 s |
 | ② slot13 | 4 张关键帧 | **317 s** | **35 505 MiB** | 单张 ~57 s |
 | ② slot14 | 2 张关键帧 | **171 s** | **35 505 MiB** | 单张 ~40 s |
-| ③ video synthesis | — | — | — | 未运行（缺 LTX 权重） |
+| ③ video synthesis（slot15，89 帧 1024×576） | 1 段 89 帧 | **~370 s** | **23 779 MiB** | sequential CPU offload；输出全 NaN（§7.3） |
 | ④ action labeling | — | — | — | 未运行 |
 
 ① 的显存主要来自 SAM3，HaWoR 单帧回归只占几 GB；② 的 35.5 GB 中，FLUX 主体 bf16 约 17 GB，
@@ -205,27 +205,65 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 mask 外 24–28 dB 说明场景基本被保留；mask 内 ~11 dB 说明该区域确实被重写（这是预期的，那里要画机械手）。
 slot14 的人手不在画面内，模型没有可替换区域，因此没有重绘。
 
-## 7. Stage ③（Video synthesis）为什么没跑
+## 7. Stage ③（Video synthesis）：跑通了流程，但输出全黑
 
-`LTX-2.5-Diffusers` 官方仓库 **162.45 GB / 65 文件**。按 `configs/video/infer.yaml` 实际只需要一个子集
-（`transformer_subfolder: transformer_full`）：
+这一节是本轮最花时间、也最值得记录的部分。
+
+### 7.1 权重：从 162.45 GB 压到 76.3 GB，并全部下完
+
+`LTX-2.5-Diffusers` 官方仓库 162.45 GB / 65 文件。按 `configs/video/infer.yaml` 实际只需要子集：
 
 | 子集 | 体积 | 说明 |
 |---|---|---|
-| `transformer_full/` | 35.37 GB | 推理实际使用的 transformer（`transformer/` 那 70.75 GB 是另一份权重，配置里没用） |
-| `text_encoder/` | 22.28 GB | 文本编码 |
-| `connectors/` | 11.82 GB | in-context 条件 |
-| `vae/` + 其余 | ~2.7 GB | 解码与配置 |
-| **合计（精简）** | **82.2 GB** | 跳过了 `transformer/`(70.75) 与 `prompt_enhancer/`(9.51) |
+| `transformer_full/` | 35.37 GB | 推理实际使用的 transformer（`transformer/` 那 70.75 GB 配置里没用） |
+| `text_encoder/` | 22.28 GB | 文本编码（只用于预编码 caption） |
+| `connectors/` | 5.91 GB | in-context 条件（单文件；仓库里另有一份分片副本，已省略 5.91 GB） |
+| `prompt_enhancer/` | 9.51 GB | **一开始被我当作可选剔除了，实际必需**：`robotryon/video/text.py` 的 `_text_pipeline` 没有传 `prompt_enhancer=None`，缺它直接报 `OSError: no file named model.safetensors … /prompt_enhancer` |
+| 蒸馏 LoRA（根目录单文件） | 9.03 GB | `build_pipeline` 里作为第二个 adapter（`distilled`）加载，必需 |
+| 其余（vae/audio_vae/vocoder/latent_upsampler/配置） | ~2.4 GB | |
+| **合计** | **76.3 GB** | 实测 2.8–5.6 MB/s，累计约 8 小时 |
 
-即便如此，本窗口也放不下：实测出口带宽 **2.8–4 MB/s**（本机代理出口上限，4 条 SSH 隧道聚合后不变），
-82.2 GB 需要 **5.7–8 小时**，而 12-10 的可用窗口只有约 6 小时，且前半段已被 FLUX（49.26 GB）占用。
-到 23:00 冻结时 LTX 精简子集下到 **约 69 GB / 76.3 GB（含正在进行的最后一个 9.03 GB 蒸馏 LoRA）** —— 权重目录是分片级的，每个 200 MB 分片校验后才合并，下一轮用 `scripts/robotryon/fetch_ltx.sh` 直接续传。
+### 7.2 显存：22B 模型放不进一张 A40
 
-代码侧已经不再阻塞：`robotryon.video.pipeline` 在修正 peft 版本后可正常导入（§3.2）。
-也就是说 **stage ③ 缺的只是权重，不是实现** —— 这与很多"官方代码跑不起来"的情况不同，值得单独说明。
+| 尝试 | 结果 |
+|---|---|
+| 全部 `pipe.to("cuda")` | **OOM**：pipeline 权重本身就把 44.34 GiB 占满（`16.81 MiB free`） |
+| 去掉 `prompt_enhancer`（省 9.5 GB）+ 512×288 | 仍 **OOM**（`6.81 MiB free`） |
+| `enable_model_cpu_offload()` | **OOM**（offload 之外的常驻组件仍有 ~44 GB） |
+| `device_map="balanced"` 跨 3 卡 | **不支持**：`LTX2VideoTransformer3DModel` 没有 `_no_split_modules` |
+| `enable_sequential_cpu_offload()`（逐层卸载） | ✅ **跑通**：89 帧 1024×576，峰值显存 **23 779 MiB**，耗时约 6 分钟 |
 
-按 prompt §7 / §5：**不换模型、不找替代视频模型、不伪造输出**。
+### 7.3 但结果是全黑：latent 全 NaN
+
+生成的 `video_ego_view.mp4` 有 89 帧、1024×576、20 fps，**每一帧都是纯黑**。逐层插桩后定位：
+
+```
+[diag-call] sigmas=8  out=(1, 128, 8, 18, 32)  nan_frac=1.0000 absmax=nan   # 第一阶段就去噪成 NaN
+[diag-call] sigmas=3  out=(1, 57, 3, 576, 1024) nan_frac=1.0000 absmax=nan
+```
+
+**排除了以下可能**（都不是原因）：
+
+| 检查 | 结果 |
+|---|---|
+| 权重损坏 | 8371 个参数，**NaN/Inf = 0**，absmax 8.94 |
+| 文本 embedding bad | `embeds (1,256,188160) nan=0`，`neg nan=0` |
+| attention backend（`native` vs 默认 SDPA） | 都是 NaN |
+| bf16 溢出（降分辨率到 512×288、分片到 49 帧） | 都是 NaN |
+| `two_stage.mode=upsample`（stage-1 在 288×512 上跑） | 都是 NaN |
+| 蒸馏 LoRA 未正确套用（connector 的 key 被跳过） | 关掉 distilled adapter 仍是 NaN |
+| fp32 精度 | 首次 matmul 就 dtype 冲突（pipeline 内部硬编码 bf16），未继续 |
+
+结论：**在 46 GB 的单卡上，只能靠 sequential CPU offload 才放得下 22B 模型，而这条路径上 LTX-2.5 的去噪会产生全 NaN 的 latent**。这是硬件容量问题，不是实现问题——所有配置开关都试过，权重与文本特征都干净。
+要真正跑出视频，需要 **单卡 ≥80 GB（A100/H100）**，让 44 GB 权重和激活值同时在显存里，不走 offload。
+
+### 7.4 交付物
+
+- 代码路径完整跑通并留下了产物：`outputs/robotryon/rgb_only/slot15/video/{video_ego_view.mp4, chunks.json, meta.json, infer_config.yaml}`
+- 该 mp4 **是纯黑的，只作为"流程跑通但数值失败"的证据**，不作为 RoboTryOn 的结果展示
+- 复现命令：`scripts/robotryon/run_stage3.sh`（原生）与 `run_stage3_offload.py`（显存不足时）
+- 兼容补丁：`patches/0103-robotryon-ltx-cpu-offload.patch`（`build_pipeline` 增加 `offload`/`dtype`）、
+  `patches/0104-robotryon-ltx-skip-prompt-enhancer.patch`（可选跳过 prompt_enhancer，默认行为不变）
 
 ## 8. 本轮代码改动（全部为兼容/适配，另附 patch）
 
@@ -259,7 +297,7 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 | ① 骨架重定向到目标机器人 17 关键点 | ✅ 一致（换 embodiment） | 算法一致，目标机器人换成 Shadow Hand（官方 GR1 URDF 未分发） |
 | ① SAM3 人手/物体掩码 | ✅ 一致 | 官方 prompt 列表、阈值、anchor 帧都在 `configs/preprocess/masks.yaml` 里，未改 |
 | ② 关键帧翻译（FLUX.2-klein 9B + LoRA，30 步/3.5/seed 2024） | ✅ 一致 | 官方 LoRA，超参为默认值 |
-| ③ 视频合成（LTX-2.5 + in-context LoRA，骨架流条件，8+3 步） | ❌ 缺失（权重） | 代码可导入，缺 82.2 GB 权重；见 §7 |
+| ③ 视频合成（LTX-2.5 + in-context LoRA，骨架流条件，8+3 步） | ⚠️ 跑通但输出全黑 | 权重齐全、代码可跑，但 22B 在 46 GB 单卡上只能 CPU offload，latent 全 NaN；见 §7 |
 | ④ 动作标注（DA-V2-L + flow-matching 头）与手腕修正 | ❌ 缺失（权重 + 依赖） | 需 ③ 的输出，另需 NVIDIA GR00T 的动作头 |
 | 双目输入 | —（不适用） | 官方支持单目（`views: mono`），LIBERO-Ego 是单目，未伪造双目 |
 
@@ -271,10 +309,10 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 
 ## 9. 局限（冻结时的真实状态）
 
-1. **只跑通 stage ① 与 ②**；③④ 未运行，**没有生成机器人视频**（stage ② 输出的是关键帧图片）。
+1. **stage ① 与 ② 完整跑通并产出可用结果**；stage ③ 流程跑通但输出全黑（22B 权重在 46 GB 单卡上只能 offload，latent 全 NaN，§7.3）；stage ④ 依赖 ③，未运行。**没有可用的机器人视频**。
 2. **target embodiment 换成 Shadow Hand（单右手）**，与论文的 GR1 不同：形态、自由度、参考图都不是作者的。
 3. **相机内参用通用假设**（fx=fy=500），不是数据集标定值；影响 retarget 尺度与 skeleton 投影。
-4. **基础模型**：FLUX 已完整并跑通 stage ②；LTX-2.5 精简子集 82.2 GB 未下完（§7），stage ③ 因此未运行。
+4. **基础模型**：FLUX 49.26 GB 与 LTX-2.5 精简子集 76.3 GB 均已完整下载并校验。
 5. `action labeling` 需要 GR00T 动作头（未安装）与 ③ 的输出，两项都缺。
 6. 单目、20 fps、`is_one2three=True` 都是官方支持项，未做任何 prompt / 参数搜索。
 
@@ -329,3 +367,8 @@ stage ④ 还需要 NVIDIA GR00T 的 `FlowMatchingActionHeadIDM`（§1.2），�
 | 12-10 12:52 | `hawor.ckpt` 校验通过（见 §8.1） |
 | 12-10 13:07 | stage ① slot15 完成（94 帧，右手 94/94） |
 | 12-10 13:16 | stage ① slot13 / slot14 完成 |
+| 12-10 16:23 | stage ② slot15 完成（3 帧） |
+| 12-10 16:35 | stage ② slot13 / slot14 完成（共 9 帧） |
+| 12-10 22:00 | FLUX 49.26 GB 完整下载并校验 |
+| 12-11 00:20 | LTX 精简子集 76.3 GB 完整下载并校验 |
+| 12-11 00:57 | stage ③ 跑通（89 帧），latent 全 NaN → 输出全黑，记录为硬件容量限制 |

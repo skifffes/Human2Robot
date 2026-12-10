@@ -129,7 +129,7 @@ code{background:#1b2430;padding:1px 5px;border-radius:4px;font-size:12px}
  <span class="flag ok2">stage ① 预处理 %d/3 条跑通</span>
  <span class="flag ok2">官方权重全部校验</span>
  <span class="flag ok2">单目路线（官方支持）</span>
- <span class="flag bad2">stage ③ 未运行：LTX-2.5 精简子集只下到 ~69/76.3 GB</span>
+ <span class="flag bad2">stage ③ 跑通但输出全黑：22B 模型在 46 GB 单卡上只能 CPU offload，latent 全 NaN</span>
 </div>
 
 <h2>1. 官方方法四阶段</h2>
@@ -164,8 +164,9 @@ RoboTryOn 目前只到 stage ②（机器人关键帧），尚未生成视频，
 <h2>5. 复现状态</h2>
 <div class="note">
 <b>已跑通</b>：stage ①（3/3）。<b>未运行</b>：stage ②（FLUX 49.26 GB 下载中）、
-stage ③（LTX-2.5：官方仓库 162.45 GB，跳过 `transformer/`(70.75) 与 `prompt_enhancer/`(9.51) 后仍需 82.2 GB，
-再省掉 connectors 的冗余分片是 76.3 GB；实测带宽 1.9–5.6 MB/s ⇒ 4–10 h，本窗口只下到约 69 GB）、stage ④（依赖 ③）。
+stage ③（LTX-2.5：权重 162.45 GB 已压缩到 76.3 GB 并**全部下完**；流程跑通——89 帧 1024×576、峰值 23.8 GB 显存、约 6 分钟——但只能走 sequential CPU offload，
+而这条路径上 latent 全是 NaN，输出是纯黑。权重与文本特征都验证过没有 NaN；关掉蒸馏 LoRA、换 attention backend、降分辨率、换 upsample 模式都仍然是 NaN。
+需要单卡 ≥80 GB 才能让 44 GB 权重和激活值同时驻留显存，见报告 §7）、stage ④（依赖 ③）。
 依赖侧已经查清并修好：<code>robotryon.video.pipeline</code>（LTX-2.5 路线）现在可以正常导入，
 之前失败是因为 <code>peft==0.17.1</code> 太旧（它从 transformers 导入 5.x 已移除的 <code>HybridCache</code>），
 换成 Demo Space 钉的 <code>peft==0.20.0</code> 即可。所以 stage ③ 的唯一阻塞是 **162.45 GB 的基础模型**，

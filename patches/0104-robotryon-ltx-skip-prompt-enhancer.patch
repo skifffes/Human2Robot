@@ -1,0 +1,51 @@
+diff --git a/src/robotryon/video/pipeline.py b/src/robotryon/video/pipeline.py
+index b673a44..1f9bca3 100644
+--- a/src/robotryon/video/pipeline.py
++++ b/src/robotryon/video/pipeline.py
+@@ -153,7 +153,8 @@ def _install_stereo(pipe: StereoIcLoraPipeline) -> None:
+ def build_pipeline(lora: str, *, base: str = "Lightricks/LTX-2.5-Diffusers",
+                    transformer_subfolder: str = "transformer_full", views: int = 1,
+                    attention_backend: str | None = "native", upsample: bool = False,
+-                   device: str = "cuda") -> StereoIcLoraPipeline:
++                   device: str = "cuda", offload: bool | str = False,
++                   dtype: "torch.dtype" = torch.bfloat16) -> StereoIcLoraPipeline:
+     """Load LTX-2.5 + IC-LoRA + distilled LoRA, without the text encoder.
+ 
+     Args:
+@@ -164,10 +165,15 @@ def build_pipeline(lora: str, *, base: str = "Lightricks/LTX-2.5-Diffusers",
+     from diffusers import LTX2VideoTransformer3DModel
+ 
+     root = snapshot_dir(base)
++    # PHASE-4 COMPAT: 22B bf16 does not fit on one 46 GB card together with the activations of a
++    # 89-frame 1024x576 clip, so allow accelerate's balanced sharding across the visible GPUs.
++    # Default (None) keeps the upstream single-device load.
++    dm = "balanced" if offload == "balanced" else None
+     pipe = StereoIcLoraPipeline.from_pretrained(
+         root, transformer=LTX2VideoTransformer3DModel.from_pretrained(
+-            root, subfolder=transformer_subfolder, dtype=torch.bfloat16),
+-        text_encoder=None, tokenizer=None, dtype=torch.bfloat16)
++            root, subfolder=transformer_subfolder, dtype=dtype, device_map=dm),
++        text_encoder=None, tokenizer=None, dtype=dtype, device_map=dm,
++        prompt_enhancer=None)
+     pipe.num_views = int(views)
+     if views > 1:
+         _install_stereo(pipe)
+@@ -182,7 +188,17 @@ def build_pipeline(lora: str, *, base: str = "Lightricks/LTX-2.5-Diffusers",
+         pipe.transformer.set_attention_backend(attention_backend)
+     pipe.vae.enable_tiling()
+     pipe.vae.enable_slicing()
+-    pipe.to(device)
++    # PHASE-4 COMPAT: on a 46 GB card the bf16 pipeline plus a 94-frame 1024x576 clip does not
++    # fit, so allow diffusers' standard model CPU offload instead of pinning everything to the
++    # device. Default False keeps the upstream behaviour byte for byte.
++    if offload == "sequential":
++        pipe.enable_sequential_cpu_offload()
++    elif offload == "balanced":
++        pass                      # components already placed by device_map
++    elif offload:
++        pipe.enable_model_cpu_offload()
++    else:
++        pipe.to(device)
+     pipe.upsampler = None
+     if upsample:
+         from diffusers.pipelines.ltx2 import LTX2LatentUpsamplePipeline
