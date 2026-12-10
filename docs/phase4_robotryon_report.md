@@ -162,10 +162,12 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 
 ### 5.1 资源占用（单卡 A40 46 GB，`nvidia-smi` 每秒采样取峰值）
 
-| 阶段 | 输入规模 | 墙钟 | 峰值显存 | 备注 |
+| 阶段 / episode | 输入规模 | 墙钟 | 峰值显存 | 备注 |
 |---|---|---|---|---|
-| ① preprocessing | slot15：94 帧 @20 fps | **105 s** | **8 099 MiB** | HaWoR（独立进程）+ SAM3（3 次传播：人手、机器人、物体） |
-| ② keyframe translation | 3 张关键帧，30 步 | **243 s** | **35 505 MiB** | 含 ~90 s 模型加载；单张约 50 s |
+| ① slot15 | 94 帧 @20 fps | **105 s** | **8 099 MiB** | HaWoR 独立进程 + SAM3 三次传播（人手/机器人/物体） |
+| ② slot15 | 3 张关键帧 | **243 s** | **35 505 MiB** | 含 ~90 s 加载，单张 ~51 s |
+| ② slot13 | 4 张关键帧 | **317 s** | **35 505 MiB** | 单张 ~57 s |
+| ② slot14 | 2 张关键帧 | **171 s** | **35 505 MiB** | 单张 ~40 s |
 | ③ video synthesis | — | — | — | 未运行（缺 LTX 权重） |
 | ④ action labeling | — | — | — | 未运行 |
 
