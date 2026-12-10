@@ -23,7 +23,7 @@ code{background:#1b2430;padding:1px 5px;border-radius:4px;font-size:12px}
  <span class="flag ok2">stage ① 预处理 3/3 条跑通</span>
  <span class="flag ok2">官方权重全部校验</span>
  <span class="flag ok2">单目路线（官方支持）</span>
- <span class="flag bad2">stage ③ 未运行：LTX-2.5 基础模型 162.45 GB</span>
+ <span class="flag bad2">stage ③ 未运行：LTX-2.5 精简子集 82.2 GB 仍在下载</span>
 </div>
 
 <h2>1. 官方方法四阶段</h2>
@@ -62,7 +62,8 @@ RoboTryOn 目前只到 stage ②（机器人关键帧），尚未生成视频，
 <h2>5. 复现状态</h2>
 <div class="note">
 <b>已跑通</b>：stage ①（3/3）。<b>未运行</b>：stage ②（FLUX 49.26 GB 下载中）、
-stage ③（LTX-2.5 162.45 GB，实测带宽 ~4 MB/s ⇒ 11.3 h，本窗口不可行）、stage ④（依赖 ③）。
+stage ③（LTX-2.5：官方仓库 162.45 GB，按配置实际只需 82.2 GB 的精简子集；实测带宽 2.8–4 MB/s ⇒ 5.7–8 h，本窗口放不下）、
+stage ④（依赖 ③）。
 依赖侧已经查清并修好：<code>robotryon.video.pipeline</code>（LTX-2.5 路线）现在可以正常导入，
 之前失败是因为 <code>peft==0.17.1</code> 太旧（它从 transformers 导入 5.x 已移除的 <code>HybridCache</code>），
 换成 Demo Space 钉的 <code>peft==0.20.0</code> 即可。所以 stage ③ 的唯一阻塞是 **162.45 GB 的基础模型**，
