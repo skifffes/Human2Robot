@@ -12,7 +12,7 @@
 | 阶段 | 状态 | 说明 |
 |---|---|---|
 | ① Preprocessing（HaWoR + SAM3 + 关键帧 + 骨架重定向） | ✅ **3/3 条跑通** | `exit=0`，产物完整（§5） |
-| ② Keyframe translation（FLUX.2-klein-9B + 官方 LoRA） | 见 §6 | 依赖 49.3 GB 基础模型 |
+| ② Keyframe translation（FLUX.2-klein-9B + 官方 LoRA） | ✅ **3/3 条跑通，共 9 张机器人关键帧** | §6 |
 | ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ❌ 未运行 | 基础模型 **162.45 GB**，本网络下不可行（§7） |
 | ④ Action labeling（DA-V2-L + flow-matching head） | ❌ 未运行 | 依赖 ③ |
 | 官方权重 | ✅ 7/7 文件，4.0 GB，逐字节 + safetensors 头校验 | `checkpoints/robotryon/RoboTryOn` |
@@ -88,20 +88,24 @@ cp -a environments/robotryon environments/hawor
 | `ffmpeg` 不存在 | 系统无 ffmpeg | `environments/bin/ffmpeg`（静态版，Phase 2 已有） |
 | SAM3 首次使用要联网 | `Sam3Video` 不传 checkpoint，走 HF hub | **patch `0102`**：读 `ROBOTRYON_SAM3_CHECKPOINT`，默认行为不变 |
 
-### 3.2 视频阶段的依赖死锁（未解，属上游）
+### 3.2 视频阶段的依赖问题（已解决：是 peft 太旧，不是死锁）
 
 Demo Space 的 `requirements.txt` 才是真实环境（存档于 `configs/robotryon/demo_space_requirements.txt`）：
-`diffusers @ git+…@90b4e34`、`transformers==5.15.0`、`peft==0.20.0`、`torch==2.8.0`。逐级复现：
+`diffusers @ git+…@90b4e34`、`transformers==5.15.0`、**`peft==0.20.0`**、`torch==2.8.0`。
 
-| 组合 | 结果 |
-|---|---|
-| diffusers 0.43.0 + hub 2.6 | `ltx2` 要 `hub<1.0`，diffusers 要 `>=1.32` → 冲突 |
-| diffusers@90b4e34 + hub 0.36 | 缺 `Gemma3ForConditionalGeneration` → 要 transformers 5.x |
-| + transformers 5.15 | 缺 `is_offline_mode` → 要 hub≥1.0 |
-| + hub 1.33 / tokenizers 0.22 | transformers 正常，**`ltx2` 仍要 hub<1.0** |
+我一开始追出了看似无解的死锁（`ltx2` 要 `hub<1.0`、transformers 5.15 要 `hub>=1.0`），
+最后定位到真正的根因：**`peft==0.17.1` 太旧** —— 它在 `peft_model.py` 里
+`from transformers import … HybridCache …`，而 transformers 5.x 已移除该类。换成 Demo 钉的
+`peft==0.20.0` 之后：
 
-即 `ltx2` 的版本门与 transformers 5.15 的 hub 需求**互斥**，作者自己钉的组合也解不开。
-按规则只记录、不硬改。`robotryon.{embodiment,skeleton,image,idm}` 均可导入 → ①②④ 的代码可用。
+```
+robotryon.video.pipeline … OK        # 之前 ImportError
+Flux2KleinPipeline        … OK       # stage ② 用的就是它
+```
+
+最终可用组合（`environments/robotryon`）：**diffusers 0.43.0 + transformers 5.15.0 +
+peft 0.20.0 + huggingface-hub 1.33.0 + tokenizers 0.22.2 + torch 2.6.0+cu124**。
+结论：**stage ③ 的唯一阻塞是 162.45 GB 的基础模型，不是代码**。
 
 ---
 
@@ -161,11 +165,31 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 
 ---
 
-## 6. Stage ②（Keyframe translation）
+## 6. Stage ②（Keyframe translation）结果：3/3 跑通，9 张关键帧
 
-（FLUX 基础模型下载完成并实际运行后填写 —— 见 §10 运行记录）
+官方 `scripts/infer_keyframes.py` + 官方 LoRA（`RoboTryOn/image/`），未改任何超参：
+`steps=30`、`guidance_scale=3.5`、`seed=2024`、`long_edge=1024`、`aspect 16:9`、`crop_anchor=bottom`、`views=mono`。
 
----
+| episode | 关键帧 | 每张耗时 | 机器人形态 |
+|---|---|---|---|
+| slot15 | 3（t=0, 54, 93） | ~40 s | 灵巧手（多指），与人手姿态对应 |
+| slot13 | 4（t=0, 53, 88, 96） | ~40 s | 同上 |
+| slot14 | 2（t=0, 108） | ~40 s | 同上（该条手部多数帧出画） |
+
+**视觉结果**：人类手臂/手被替换成一只**多指灵巧机械手**，姿态与人类关键帧对应；
+桌面、瓶子、篮子、检测牌等场景元素基本原样保留（见 `docs/phase4_robotryon_report/media/keyframe_sheet_<ep>.jpg`）。
+这是本阶段最直观的成果：官方 image model 的 virtual try-on 在 LIBERO-Ego 上确实成立。
+
+**客观指标**（`eval_keyframes.py`，在模型自己的 1024×576 几何下比较，mask 外=不该改的区域）：
+
+| episode | mask 外 PSNR（场景保留） | mask 内 PSNR（重绘区域） | 重绘比例 |
+|---|---|---|---|
+| slot15 | **24.03 dB** | 11.22 dB | 15.6 % |
+| slot13 | **27.75 dB** | 10.95 dB | 16.8 % |
+| slot14 | **18.24 dB** | —（mask 为空：手不在画面） | 0 % |
+
+mask 外 24–28 dB 说明场景基本被保留；mask 内 ~11 dB 说明该区域确实被重写（这是预期的，那里要画机械手）。
+slot14 的人手不在画面内，模型没有可替换区域，因此没有重绘。
 
 ## 7. Stage ③（Video synthesis）为什么没跑
 
@@ -203,10 +227,10 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 
 ## 9. 局限（冻结时的真实状态）
 
-1. **只跑通 stage ①**（外加 ②，见 §6）；③④ 未运行，**没有生成机器人视频**。
+1. **只跑通 stage ① 与 ②**；③④ 未运行，**没有生成机器人视频**（stage ② 输出的是关键帧图片）。
 2. **target embodiment 换成 Shadow Hand（单右手）**，与论文的 GR1 不同：形态、自由度、参考图都不是作者的。
 3. **相机内参用通用假设**（fx=fy=500），不是数据集标定值；影响 retarget 尺度与 skeleton 投影。
-4. **基础模型**：FLUX 见 §6，LTX 未开始。
+4. **基础模型**：FLUX 已完整下载并跑通 stage ②；LTX-2.5（162.45 GB）未下载，stage ③ 因此未运行。
 5. `action labeling` 需要 GR00T 动作头（未安装）与 ③ 的输出，两项都缺。
 6. 单目、20 fps、`is_one2three=True` 都是官方支持项，未做任何 prompt / 参数搜索。
 
