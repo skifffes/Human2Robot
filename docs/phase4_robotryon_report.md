@@ -223,15 +223,20 @@ slot14 的人手不在画面内，模型没有可替换区域，因此没有重�
 | 其余（vae/audio_vae/vocoder/latent_upsampler/配置） | ~2.4 GB | |
 | **合计** | **76.3 GB** | 实测 2.8–5.6 MB/s，累计约 8 小时 |
 
-### 7.2 显存：22B 模型放不进一张 A40
+### 7.2 显存：22B 模型 + 10 GB adapter，一张 A40 装不下
+
+先把账算清楚：`transformer_full` bf16 约 **35.4 GB**，官方两个 adapter（IC-LoRA 1.3 GB + 蒸馏 LoRA 9.03 GB）
+作为 PEFT 权重常驻在 transformer 里，合计约 **45.7 GB** —— 已经超过 A40 可用的 **44.34 GiB**，
+所以**连权重都放不进去**，与激活值无关。实测每次都卡在 `.to(device)`：
 
 | 尝试 | 结果 |
 |---|---|
-| 全部 `pipe.to("cuda")` | **OOM**：pipeline 权重本身就把 44.34 GiB 占满（`16.81 MiB free`） |
-| 去掉 `prompt_enhancer`（省 9.5 GB）+ 512×288 | 仍 **OOM**（`6.81 MiB free`） |
-| `enable_model_cpu_offload()` | **OOM**（offload 之外的常驻组件仍有 ~44 GB） |
+| `pipe.to("cuda")` | **OOM**：44.34 GiB 占满，`16.81 MiB free` |
+| 跳过 `prompt_enhancer`（省 9.5 GB）+ 512×288 | 仍 **OOM**（`6.81 MiB free`） |
+| `enable_model_cpu_offload()`（跳过 prompt_enhancer，512×288） | 仍 **OOM**（`16.81 MiB free`）：offload 只在 forward 之间搬，forward 时 45.7 GB 必须同时在场 |
 | `device_map="balanced"` 跨 3 卡 | **不支持**：`LTX2VideoTransformer3DModel` 没有 `_no_split_modules` |
-| `enable_sequential_cpu_offload()`（逐层卸载） | ✅ **跑通**：89 帧 1024×576，峰值显存 **23 779 MiB**，耗时约 6 分钟 |
+| 手工按层切分到 3 卡（自写 `run_stage3_shard.py`） | 权重能分开放下，但 LTX 的 **RoPE 缓存在各 block 间共享**，`apply_split` 里 `split_x * cos_u` 跨卡报错（cuda:1 vs cuda:0）；要修就得改模型内部，超出"不改算法"的边界 |
+| `enable_sequential_cpu_offload()`（逐层卸载） | ✅ **跑通**：89 帧 1024×576，峰值显存 **23 779 MiB**，约 6 分钟 —— 但结果全黑，见 §7.3 |
 
 ### 7.3 但结果是全黑：latent 全 NaN
 
