@@ -13,10 +13,10 @@
 |---|---|---|
 | ① Preprocessing（HaWoR + SAM3 + 关键帧 + 骨架重定向） | ✅ **3/3 条跑通** | `exit=0`，产物完整（§5） |
 | ② Keyframe translation（FLUX.2-klein-9B + 官方 LoRA） | ✅ **3/3 条跑通，共 9 张机器人关键帧** | §6 |
-| ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ❌ 未运行 | 基础模型 **162.45 GB**，本网络下不可行（§7） |
+| ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ❌ 未运行 | 官方仓库 162.45 GB，按配置精简子集 **82.2 GB**；本窗口放不下（§7） |
 | ④ Action labeling（DA-V2-L + flow-matching head） | ❌ 未运行 | 依赖 ③ |
 | 官方权重 | ✅ 7/7 文件，4.0 GB，逐字节 + safetensors 头校验 | `checkpoints/robotryon/RoboTryOn` |
-| 基础模型 | ⚠️ FLUX 下载中；LTX 未开始 | 合计 211.71 GB，实测 **~4 MB/s** |
+| 基础模型 | FLUX ✅ 完整（32.0 GB，去掉冗余单文件）；LTX ⚠️ 精简子集下载中 | 实测 **2.8–4 MB/s** |
 | 独立环境 | ✅ `environments/robotryon` + `environments/hawor` | §3 |
 | 目标机器人资产 | ⚠️ 官方未分发 URDF → 自行提供（Shadow Hand） | §4.2 |
 
@@ -160,6 +160,18 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 - 产物：`meta.json`、`hands.npz`、`keypoints_ego_view.npz`、`hand_state_ego_view.npz`、
   `keyframes.json`、`mask_ego_view.mp4`、`object_mask_ego_view.mp4`、`video_ego_view.mp4`。
 
+### 5.1 资源占用（单卡 A40 46 GB，`nvidia-smi` 每秒采样取峰值）
+
+| 阶段 | 输入规模 | 墙钟 | 峰值显存 | 备注 |
+|---|---|---|---|---|
+| ① preprocessing | slot15：94 帧 @20 fps | **105 s** | **8 099 MiB** | HaWoR（独立进程）+ SAM3（3 次传播：人手、机器人、物体） |
+| ② keyframe translation | 3 张关键帧，30 步 | **243 s** | **35 505 MiB** | 含 ~90 s 模型加载；单张约 50 s |
+| ③ video synthesis | — | — | — | 未运行（缺 LTX 权重） |
+| ④ action labeling | — | — | — | 未运行 |
+
+① 的显存主要来自 SAM3，HaWoR 单帧回归只占几 GB；② 的 35.5 GB 中，FLUX 主体 bf16 约 17 GB，
+其余是 1024×576 的激活与 VAE。两者可以串行跑在同一张卡上，不需要并行。
+
 **可视化证据**（`viz_stage1.py`）：红色=人类手臂/手掩码，绿色=物体掩码，黄线=重定向后 17 关键点：
 `docs/phase4_robotryon_report/media/stage1_slot15.jpg`（另有 slot13 / slot14）。
 
@@ -241,7 +253,7 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 1. **只跑通 stage ① 与 ②**；③④ 未运行，**没有生成机器人视频**（stage ② 输出的是关键帧图片）。
 2. **target embodiment 换成 Shadow Hand（单右手）**，与论文的 GR1 不同：形态、自由度、参考图都不是作者的。
 3. **相机内参用通用假设**（fx=fy=500），不是数据集标定值；影响 retarget 尺度与 skeleton 投影。
-4. **基础模型**：FLUX 已完整下载并跑通 stage ②；LTX-2.5（162.45 GB）未下载，stage ③ 因此未运行。
+4. **基础模型**：FLUX 已完整并跑通 stage ②；LTX-2.5 精简子集 82.2 GB 未下完（§7），stage ③ 因此未运行。
 5. `action labeling` 需要 GR00T 动作头（未安装）与 ③ 的输出，两项都缺。
 6. 单目、20 fps、`is_one2three=True` 都是官方支持项，未做任何 prompt / 参数搜索。
 
@@ -268,6 +280,23 @@ bash scripts/robotryon/run_stage1.sh outputs/ego2robot/rgb_only/15_libero_object
 # 5) stage ②（需 FLUX）
 bash scripts/robotryon/run_stage2.sh outputs/robotryon/rgb_only/slot15/episode slot15
 ```
+
+### 怎么续跑 stage ③（下一个窗口）
+
+```bash
+cd /scratch2/lijh/Human2Robot
+export HTTPS_PROXY=http://127.0.0.1:7897          # 服务器无外网时需要隧道
+# 1) 续传 LTX 精简子集（已下完的分片会自动跳过）
+bash scripts/robotryon/fetch_ltx.sh               # ≈82.2 GB，2.8-4 MB/s 下 5.7-8 h
+# 2) 跑 stage ③（官方 infer_video.py，单目）
+bash scripts/robotryon/run_stage3.sh \
+  outputs/robotryon/rgb_only/slot15/episode \
+  outputs/robotryon/rgb_only/slot15/keyframes/episode slot15
+```
+
+`run_stage3.sh` 已经把 `model.base` 指向本地 LTX 目录、`model.lora` 指向官方 `RoboTryOn/video`，
+其余保持 `configs/video/infer.yaml` 的默认值（1024×576、20 fps、8+3 步、`frames_range [49,145]`）。
+stage ④ 还需要 NVIDIA GR00T 的 `FlowMatchingActionHeadIDM`（§1.2），以及 ③ 的输出。
 
 ### 运行记录
 
