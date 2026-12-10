@@ -1,0 +1,115 @@
+# Embodiment: MuJoCo Menagerie Shadow Hand E3M5 (right hand only), authored for LIBERO-Ego.
+#
+# Why not the official gr1.yaml: the authors do not distribute the GR1T1 + Fourier hand URDF
+# ("model_path: path/to/GR1T1_fourier_hand_6dof.urdf", "not distributed here"). RoboTryOn needs a
+# dexterous 5-finger hand because the skeleton it retargets onto has 17 keypoints per hand, so a
+# two-finger gripper cannot stand in. The Shadow Hand is the canonical open dexterous hand that
+# ships with MuJoCo Menagerie (Apache-2.0), so it is used here as the target embodiment.
+#
+# This file is DATA ADAPTATION, not an algorithm change: no code was modified.
+#
+# Deviations to keep in mind (see docs/phase4_robotryon_report.md):
+#   * single right hand, no arm -> the "robot" is a floating hand; the video shows the hand only
+#   * camera intrinsics are a generic 640x480 pinhole (fx=fy=500). The dataset's calibrated
+#     intrinsics are deliberately NOT used, per the RGB-only rule.
+#   * the mount is a modelling choice: the camera sits at the forearm root looking along the hand
+name: shadow_ego
+model_path: ../../repositories/menagerie/shadow_hand/right_hand.xml
+
+# Recorded joint vector (IDM action layout). A hand-only robot: 22 finger joints, wrist first.
+joints:
+  - rh_WRJ2
+  - rh_WRJ1
+  - rh_THJ5
+  - rh_THJ4
+  - rh_THJ3
+  - rh_THJ2
+  - rh_THJ1
+  - rh_FFJ4
+  - rh_FFJ3
+  - rh_FFJ2
+  - rh_FFJ1
+  - rh_MFJ4
+  - rh_MFJ3
+  - rh_MFJ2
+  - rh_MFJ1
+  - rh_RFJ4
+  - rh_RFJ3
+  - rh_RFJ2
+  - rh_RFJ1
+  - rh_LFJ5
+  - rh_LFJ4
+  - rh_LFJ3
+  - rh_LFJ2
+  - rh_LFJ1
+
+# [start, stop) of the joint vector holding each arm (used by the IDM's wrist correction).
+arm_joints:
+  left: [0, 0]
+  right: [0, 24]
+
+coupling: []
+fixed_joints: {}
+
+hands:
+  sides: {left: L, right: R}
+  # 17 keypoints in robotryon.skeleton order (wrist; thumb base + 2 joints + tip;
+  # knuckle, middle joint, tip for index/middle/ring/little).
+  keypoints:
+    - "body:rh_wrist"
+    - "body:rh_thbase"
+    - "body:rh_thproximal"
+    - "body:rh_thmiddle"
+    - "body:rh_thdistal"
+    - "body:rh_ffknuckle"
+    - "body:rh_ffmiddle"
+    - "body:rh_ffdistal"
+    - "body:rh_mfknuckle"
+    - "body:rh_mfmiddle"
+    - "body:rh_mfdistal"
+    - "body:rh_rfknuckle"
+    - "body:rh_rfmiddle"
+    - "body:rh_rfdistal"
+    - "body:rh_lfknuckle"
+    - "body:rh_lfmiddle"
+    - "body:rh_lfdistal"
+
+cameras:
+  ego_view:
+    video_key: observation.images.ego_view
+    intrinsics:
+      width: 640
+      height: 480
+      fx: 500.0
+      fy: 500.0
+      cx: 320.0
+      cy: 240.0
+      model: pinhole
+      dist: [0.0, 0.0, 0.0, 0.0]
+      min_depth: 0.05
+    # camera at the forearm root; identity rotation means optical axis = forearm +z in this model
+    mount:
+      frame: "body:rh_forearm"
+      rotation:
+        - [1, 0, 0]
+        - [0, 1, 0]
+        - [0, 0, 1]
+      translation: [0.0, 0.0, 0.0]
+
+silhouette:
+  bodies: ["rh_"]
+  exclude: []
+
+retarget:
+  joints:
+    - rh_FFJ2
+    - rh_MFJ2
+    - rh_RFJ2
+    - rh_LFJ2
+    - rh_THJ2
+    - rh_THJ1
+  limits: {}
+  scaling: auto
+  smoothing: 0.004
+  huber_delta: 0.02
+  bone_match: true

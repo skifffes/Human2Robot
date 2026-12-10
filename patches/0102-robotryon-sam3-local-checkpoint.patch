@@ -1,0 +1,23 @@
+diff --git a/preprocessing/masks/sam3_video.py b/preprocessing/masks/sam3_video.py
+index f2123ce..a571440 100644
+--- a/preprocessing/masks/sam3_video.py
++++ b/preprocessing/masks/sam3_video.py
+@@ -19,9 +19,17 @@ import numpy as np
+ 
+ class Sam3Video:
+     def __init__(self):
++        import os
+         import torch
+         from sam3.model_builder import build_sam3_video_predictor
+-        self.predictor = build_sam3_video_predictor(gpus_to_use=[torch.cuda.current_device()])
++        # PHASE-4 COMPAT: the upstream code lets SAM3 fetch its checkpoint from the HF hub on
++        # first use. This server has no outbound network, and SAM3 accepts a local checkpoint
++        # (build_sam3_video_predictor(checkpoint_path=...), the same call the Ego2Robot
++        # baseline uses). Set ROBOTRYON_SAM3_CHECKPOINT to a local .pt to stay offline;
++        # when unset the behaviour is exactly the upstream one.
++        ckpt = os.environ.get("ROBOTRYON_SAM3_CHECKPOINT") or None
++        self.predictor = build_sam3_video_predictor(checkpoint_path=ckpt,
++                                                    gpus_to_use=[torch.cuda.current_device()])
+         self.model = self.predictor.model
+         self._defaults = {k: getattr(self.model, k)
+                           for k in ("score_threshold_detection", "new_det_thresh")}
