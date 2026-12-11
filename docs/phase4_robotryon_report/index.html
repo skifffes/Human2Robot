@@ -12,6 +12,7 @@ h3{font-size:15px;margin:24px 0 10px;color:#cfe3ff}
 .flag.bad2{border-color:#7a3b3b;color:#f0a0a0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
 figure{margin:0;background:#151b23;border:1px solid #223040;border-radius:8px;padding:8px}
+figure.wide{grid-column:1/-1}
 figure video,figure img{width:100%;display:block;border-radius:4px}
 figcaption{font-size:12px;color:#8b98a8;margin-top:7px}
 table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 4px}
@@ -22,73 +23,140 @@ code{background:#1b2430;padding:1px 5px;border-radius:4px;font-size:12px}
 .flow{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .step{flex:1 1 180px;background:#151b23;border:1px solid #223040;border-radius:8px;padding:10px 12px;font-size:12.5px}
 .step b{display:block;color:#9fd0ff;font-size:13px;margin-bottom:4px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:8px;background:#1b2430;border:1px solid #2b3a4c;color:#9fb4cc}
+.tag.ok2{border-color:#2f6b45;color:#9ee6a5}
+.tag.bad2{border-color:#7a3b3b;color:#f0a0a0}
+pre{background:#11161d;border:1px solid #223040;border-radius:6px;padding:10px;overflow:auto;font-size:12px}
 </style></head><body>
 
 <h1>Phase 4 — RoboTryOn：虚拟试穿式 Human→Robot 转换（LIBERO-Ego）</h1>
-<div class="sub">官方源码 <code>ryan-seungyong-lee/RoboTryOn @ ba0b2dd</code>　·　官方权重 <code>RyanL22/RoboTryOn</code>（3.98 GB）　·　2026-12-09</div>
+<div class="sub">官方源码 <code>ryan-seungyong-lee/RoboTryOn @ ba0b2dd1</code>　·　官方权重 <code>RyanL22/RoboTryOn</code>（3.98 GB，7/7 校验）　·　冻结于 2026-12-11</div>
 <div style="margin-top:10px">
- <span class="flag ok2">源码已固定</span>
- <span class="flag ok2">官方权重 7/7 已校验（4.0 GB）</span>
- <span class="flag ok2">独立环境可 import</span>
- <span class="flag bad2">端到端推理未完成：基础模型 211.71 GB 未下载 + 缺灵巧手 URDF</span>
+ <span class="flag ok2">Phase 4 复现完成（视频生成范围）</span>
+ <span class="flag ok2">stage ① 3/3 跑通</span>
+ <span class="flag ok2">stage ② 9 张机器人关键帧</span>
+ <span class="flag ok2">stage ③ 3/3 出片、全帧无 NaN</span>
+ <span class="flag ok2">NaN 根因＝connectors 权重损坏，已修复</span>
+ <span class="flag">stage ④ 不在本轮研究范围</span>
 </div>
 
 <h2>1. 官方方法结构（按源码核实）</h2>
 <p class="sub">RoboTryOn 把 human→robot 当作「虚拟试穿」：<b>保留运动</b>，把「人」这个载体换成目标机器人。</p>
 <div class="flow">
- <div class="step"><b>① Preprocessing</b>HaWoR 手部重建 + SAM3 mask + 关键帧选择 + 手部骨架重定向到目标机器人<br><code>preprocessing/prepare_human_clip.py</code>（fps 20）</div>
+ <div class="step"><b>① Preprocessing</b>HaWoR 手部重建 + SAM3 mask + 关键帧选择 + 17 点骨架重定向到目标机器人<br><code>preprocessing/prepare_human_clip.py</code>（fps 20）</div>
  <div class="step"><b>② Keyframe translation</b>FLUX.2-[klein] 9B + 官方 LoRA，把关键帧里的人换成机器人<br><code>scripts/infer_keyframes.py</code></div>
- <div class="step"><b>③ Video synthesis</b>LTX-2.5 + in-context LoRA，以手部骨架流为条件生成中间运动<br><code>scripts/infer_video.py</code>（1024×576, 20 fps）</div>
- <div class="step"><b>④ Action labeling</b>DA-V2-L + flow-matching 动作头，再用重建手腕修正<br><code>scripts/label_actions.py</code> / <code>correct_wrists.py</code></div>
+ <div class="step"><b>③ Video synthesis</b>LTX-2.5 + in-context LoRA，以手部骨架流为条件生成中间运动<br><code>scripts/infer_video.py</code>（1024×576, 20 fps, 8+3 步）</div>
+ <div class="step"><b>④ Action labeling</b>DA-V2-L + flow-matching 动作头<br><span class="tag">不在本轮研究范围</span></div>
+</div>
+<div class="note">本轮目标只是验证官方<b>视频生成</b>方法在自己的 LIBERO-Ego 数据上的表现，不要求完整复现论文，
+也不做跨方法定量比较。Stage ④ 记录为“范围外”，不是待解决的 blocker。</div>
+
+<h2>2. 三条 episode 的结果</h2>
+<p class="sub">目标机器人是自备的 MuJoCo Menagerie <b>Shadow Hand E3M5</b>（官方 GR1 URDF 未分发），
+参考图 <a href="media/reference_shadow_ego.png">media/reference_shadow_ego.png</a>。</p>
+
+<h3>slot 15 · <code>libero_object/task02/demo_34</code><span class="tag ok2">成功</span><span class="tag">人手在画面内，动作完整</span></h3>
+<div class="grid">
+ <figure class="wide"><img src="media/quality_slot15.jpg"><figcaption>同一相对时刻对照：左＝人类原视频，右＝生成的机器人视频</figcaption></figure>
+ <figure><video src="media/robot_slot15.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>stage ③ 生成视频（1024×576、20 fps、89 帧）</figcaption></figure>
+ <figure><video src="media/compare_slot15.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>人机并排播放（左人类 / 右机器人）</figcaption></figure>
+ <figure class="wide"><img src="media/timeline_slot15.jpg"><figcaption>生成视频的时间轴（等间隔 6 帧），用于判断运动连续性</figcaption></figure>
+ <figure class="wide"><img src="media/keyframe_sheet_slot15.jpg"><figcaption>stage ② 关键帧：左人类、右机器人</figcaption></figure>
+ <figure class="wide"><img src="media/stage1_slot15.jpg"><figcaption>stage ① 产物：红=人手/臂掩码，绿=物体掩码，黄线=重定向后的 17 关键点</figcaption></figure>
 </div>
 
-<h2>2. RoboTryOn 在这一轮的结果</h2>
+<h3>slot 13 · <code>libero_object/task02/demo_23</code><span class="tag ok2">成功</span><span class="tag">强遮挡</span></h3>
+<div class="grid">
+ <figure class="wide"><img src="media/quality_slot13.jpg"><figcaption>同一相对时刻对照：左＝人类原视频，右＝生成的机器人视频</figcaption></figure>
+ <figure><video src="media/robot_slot13.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>stage ③ 生成视频（1024×576、20 fps、97 帧）</figcaption></figure>
+ <figure><video src="media/compare_slot13.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>人机并排播放（左人类 / 右机器人）</figcaption></figure>
+ <figure class="wide"><img src="media/timeline_slot13.jpg"><figcaption>生成视频的时间轴（等间隔 6 帧）</figcaption></figure>
+ <figure class="wide"><img src="media/keyframe_sheet_slot13.jpg"><figcaption>stage ② 关键帧：左人类、右机器人</figcaption></figure>
+ <figure class="wide"><img src="media/stage1_slot13.jpg"><figcaption>stage ① 产物</figcaption></figure>
+</div>
+
+<h3>slot 14 · <code>libero_object/task00/demo_08</code><span class="tag bad2">失败</span><span class="tag">手部多数帧出画</span></h3>
+<div class="grid">
+ <figure class="wide"><img src="media/quality_slot14.jpg"><figcaption>对照：右侧生成结果里<b>仍是肤色人臂</b>，没有替换成机器人</figcaption></figure>
+ <figure><video src="media/robot_slot14.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>stage ③ 生成视频（105 帧）</figcaption></figure>
+ <figure><video src="media/compare_slot14.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>人机并排播放</figcaption></figure>
+ <figure class="wide"><img src="media/timeline_slot14.jpg"><figcaption>生成视频的时间轴</figcaption></figure>
+ <figure class="wide"><img src="media/keyframe_sheet_slot14.jpg"><figcaption>stage ② 关键帧：t=108 的“机器人”仍是人臂 + 骨架线</figcaption></figure>
+ <figure class="wide"><img src="media/stage1_slot14.jpg"><figcaption>stage ① 产物：该条只有 2 个关键帧</figcaption></figure>
+</div>
+
+<h2>3. 质量分析（客观，不做任何优化）</h2>
+<table>
+<tr><th>视频</th><th>帧数</th><th>帧间差（越小越稳）</th><th>清晰度（Laplacian 方差）</th><th>平均亮度</th></tr>
+<tr><td>slot15 人类</td><td>94</td><td>3.63</td><td>126.3</td><td>140.4</td></tr>
+<tr><td>slot15 生成</td><td>89</td><td><b>8.09</b></td><td><b>66.9</b></td><td>137.6</td></tr>
+<tr><td>slot13 人类</td><td>97</td><td>3.32</td><td>134.8</td><td>140.4</td></tr>
+<tr><td>slot13 生成</td><td>97</td><td><b>6.27</b></td><td><b>56.2</b></td><td>135.8</td></tr>
+<tr><td>slot14 人类</td><td>109</td><td>3.84</td><td>124.1</td><td>125.2</td></tr>
+<tr><td>slot14 生成</td><td>105</td><td>3.79</td><td>113.2</td><td>150.6</td></tr>
+</table>
+<div class="note">
+<b>形态</b>：成功案例里是多指灵巧手 + 黑色机械臂；手明显偏大、手指偶有粘连、边缘发虚（清晰度只有人类的 45–55%）。<br>
+<b>运动一致性</b>：手臂在画面中的位置随人手移动，四个采样时刻基本对应；但帧间抖动约为人类的 1.7–2.2 倍。<br>
+<b>物体交互</b>：绿瓶被拿起并放进篮子，与人类动作对应保留。<br>
+<b>背景保留</b>：桌面、篮子、"Milk" 纸盒、瓶罐位置基本不变；亮度与人类相差 2–4%。
+</div>
 <div class="note bad">
-<b>没有生成视频。</b>不是“跑挂了”，而是所需的基础模型在本窗口内下不完：
-<ul>
-<li><code>FLUX.2-klein-base-9B</code> = <b>49.26 GB</b>（34 文件）</li>
-<li><code>LTX-2.5-Diffusers</code> = <b>162.45 GB</b>（81 文件）</li>
-<li>合计 <b>211.71 GB</b>；服务器无外网，经隧道实测 5–9 MB/s ⇒ <b>6.5–12 小时</b></li>
-</ul>
-另外，官方未分发目标机器人 URDF（<code>gr1.yaml</code> 里写着 “not distributed here”），
-没有它就无法把手部骨架重定向到机器人；官方 <code>mujoco==3.11.0</code> 在 PyPI 上并不存在（最高 4.1.0）。
-因此按 prompt 要求：<b>如实记录阻塞，不用别的模型冒充 RoboTryOn</b>。
+<b>失败案例机制（slot14）</b>：stage ① 中这只手只有 61/109 帧有效、2 个关键帧，
+且关键帧处 SAM3 人手掩码为空（手不在画面内，<code>edited_frac = 0</code>）。没有可重绘区域，
+stage ② 只能把骨架线画在人臂上，stage ③ 于是延续人臂、并把无关键帧约束的时段画走样。
+这是<b>数据条件导致的失败</b>，同一套代码在 slot15/slot13 上正常工作。
 </div>
 
-<h2>3. 已有两种方法的并排预览（供对照）</h2>
+<h2>4. NaN 的根因与修复</h2>
+<div class="note bad">
+v1 的 89 帧输出全是黑帧，latent 从第一轮去噪起就是 100% NaN。
+逐文件比对官方 LFS sha256 后发现：<b><code>LTX/connectors/diffusion_pytorch_model.safetensors</code> 内容损坏</b>
+（本地 <code>02c270ff…</code> vs 官方 <code>3100defa…</code>，<b>文件大小完全相同</b> 6 344 489 120 字节）。
+原因是下载时多批区间 worker 并发追加同名 <code>.part_*</code>，拼接后长度对、内容错位。
+<code>connectors</code> 正是把文本特征送进 transformer 的模块。
+</div>
+<div class="note">
+重新下载并按 sha256 校验后，<b>同一个冻结环境、同一条命令</b>直接出片；逐模块探针
+（connectors / vae.encode / prepare_latents / 48 个 transformer block / proj_out / norm_out / 每一步）
+全部有限。三种跑法——sequential offload、3×A40 按层切分、官方 diffusers <code>90b4e34</code> + accelerate 1.14——
+输出<b>逐像素一致</b>（三卡切分 9 s/step vs 逐层 offload 43 s/step）。
+</div>
+
+<h2>5. 复现与冻结</h2>
+<table>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>上游 commit</td><td><code>ba0b2dd1c6c1236d2a586c39e805abe870bd4964</code></td></tr>
+<tr><td>环境</td><td>torch 2.6.0+cu124 / diffusers 0.43.0 / transformers 5.15.0 / peft 0.20.0 / accelerate 1.6.0；另建 <code>robotryon_ltx</code>（diffusers 90b4e34 + accelerate 1.14，输出一致）</td></tr>
+<tr><td>权重</td><td>FLUX <code>32773329…</code>、LTX <code>a6de4b53…</code> 组件；全部按官方 LFS sha256 校验（表见 <code>logs/sha256.txt</code>）</td></tr>
+<tr><td>配置</td><td><code>configs/video/infer.yaml</code> 与官方 Space 副本逐字节相同（1024×576、20 fps、frames_range [49,145]、8+3 步）</td></tr>
+<tr><td>补丁</td><td><code>patches/0102</code>（SAM3 本地权重）、<code>0103</code>（offload/dtype 开关）、<code>0104</code>（跳过 prompt_enhancer）</td></tr>
+<tr><td>日志</td><td><code>logs/</code>（probe、三卡切分、官方环境复跑、权重重下）与 <code>logs/sha256.txt</code></td></tr>
+</table>
+<pre>bash scripts/robotryon/run_stage1.sh &lt;video&gt; slot15 "&lt;caption&gt;" ego_view bottle
+bash scripts/robotryon/run_stage2.sh outputs/robotryon/rgb_only/slot15/episode slot15
+ROBOTRYON_SHARD_GPUS=0,1,2 python scripts/robotryon/run_stage3_shard.py \
+  --config configs/video/infer.yaml model.base=&lt;LTX&gt; model.lora=&lt;ckpt/video&gt; \
+  input.episode=… input.keyframes_dir=… input.stereo=false output.dir=…</pre>
+
+<h2>6. 已有两种方法的并排预览（供对照）</h2>
 <div class="note">下面是 Phase 2/3 已完成的两条路线，同一批 LIBERO-Ego 片段。每段视频自上而下：
 <b>原始人类视频 / Ego2Robot canonical / Mitty</b>（按归一化时间对齐、统一空间裁剪）。
-RoboTryOn 的位置暂时为空——本轮没有它的输出。</div>
+RoboTryOn 的视频见第 2 节。本轮不做跨方法定量比较。</div>
 <div class="grid">
- <figure><video src="../phase3_report/media/compare_slot15.mp4" controls loop playsinline></video>
-  <figcaption>slot 15 · libero_object/task02/demo_34（基础抓放）</figcaption></figure>
- <figure><video src="../phase3_report/media/compare_slot13.mp4" controls loop playsinline></video>
-  <figcaption>slot 13 · libero_object/task02/demo_23（强遮挡）</figcaption></figure>
- <figure><video src="../phase3_report/media/compare_slot14.mp4" controls loop playsinline></video>
-  <figcaption>slot 14 · libero_object/task00/demo_08（手部频繁出画）</figcaption></figure>
+ <figure><video src="../phase3_report/media/compare_slot15.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>slot 15（人类 / Ego2Robot / Mitty）</figcaption></figure>
+ <figure><video src="../phase3_report/media/compare_slot13.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>slot 13</figcaption></figure>
+ <figure><video src="../phase3_report/media/compare_slot14.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>slot 14</figcaption></figure>
 </div>
 
-<h2>4. 本轮已核实的事实</h2>
-<table>
-<tr><th>项</th><th>实测</th></tr>
-<tr><td>官方源码 commit</td><td><code>ba0b2dd1c6c1236d2a586c39e805abe870bd4964</code>（2026-11-05）+0900</td></tr>
-<tr><td>官方权重</td><td>3.98 GB / 7 文件，<b>全部完成</b>：逐字节比对 + safetensors 头校验（image LoRA 160 张量、video LoRA 960 张量、IDM 651 张量）</td></tr>
-<tr><td>IDM 额外依赖</td><td><code>idm/config.json</code> 的动作头指向 <b>NVIDIA GR00T</b>（<code>gr00t.model.action_head…</code>，action_dim 66 / horizon 20），<code>pyproject.toml</code> 未声明</td></tr>
-<tr><td>基础模型</td><td>FLUX.2-klein-base-9B 49.26 GB；LTX-2.5-Diffusers 162.45 GB；DA-V2-L ≈1.3 GB</td></tr>
-<tr><td>独立环境</td><td><code>environments/robotryon</code>：py3.12.16 / torch 2.6.0+cu124 / diffusers 0.43.0</td></tr>
-<tr><td>可 import</td><td><code>robotryon.{embodiment,skel​eton,image,idm}</code> 全部通过；<code>robotryon.video.pipeline</code> 失败</td></tr>
-<tr><td>video 阶段阻塞</td><td><code>diffusers.pipelines.ltx2</code> 内部版本门：模块要求 <code>huggingface-hub&lt;1.0</code>，而 diffusers 0.43 要求 <code>&ge;1.32</code>，二者冲突 → 上游不一致</td></tr>
-<tr><td>preprocess 依赖</td><td><code>mujoco==3.11.0</code> 在 PyPI 不存在（可用 3.0.0–4.1.0），属上游打包错误；代码里有硬校验，官方给了逃生开关 <code>ROBOTRYON_ALLOW_ANY_MUJOCO=1</code></td></tr>
-<tr><td>目标机器人资产</td><td>官方 <code>gr1.yaml</code> 指向的 URDF 在<b>仓库 / 权重仓库 / Demo Space 三处都没有</b>；<code>load_spec</code> 能解析（44 关节、17 关键点/手），<code>load_embodiment</code> 报 <code>robot model not found</code>。且该方法要求<b>灵巧手</b>，两指 Panda 不适用</td></tr>
-<tr><td>单目支持</td><td>官方支持：<code>input.stereo=false</code>、<code>views: mono</code>、<code>input.videos</code> 只给一个视角</td></tr>
-</table>
-
-<h2>5. 继续所需（按顺序）</h2>
+<h2>7. 范围与限制</h2>
 <div class="note">
-① 后台下载两个基础模型（约 7.4 h @ 8 MB/s）→ ② 自备目标机器人 embodiment（URDF + 17 关键点 + 相机 + retarget；
-建议先用 MuJoCo 自带 Panda，Phase 2 已验证可渲染）→ ③ 单目适配（25 fps → 官方 20 fps，单视角）→
-④ 安装 HaWoR 独立环境（MANO 权重已有）→ ⑤ 先跑 <code>stages=[preprocess,keyframes,video]</code>，再考虑 IDM。
+<b>已完成</b>：官方 ①→②→③ 全流程、官方权重与配置、3 条 LIBERO-Ego 片段出片；NaN 根因定位与修复；
+单变量对照（offload / 三卡切分 / 官方 diffusers 版本逐像素一致）。<br>
+<b>不在范围</b>：Stage ④ 动作标注（IDM 只训练过 openarm_rh56f1 / rby1_wujihand2 / gr1_fourier，
+Shadow Hand 无对应 encoder 行）；官方 demo 样本对照（数据集私有）；跨方法定量比较。<br>
+<b>已知差异</b>：目标机器人是自渲染的 Shadow Hand（非 GR1）、相机内参为通用假设（fx=fy=500）、单目输入。
 </div>
-
-<p class="sub" style="margin-top:26px">本页所有路径均为相对路径；与 <code>docs/phase3_report/</code> 一起拷贝即可离线浏览。</p>
+<p class="sub" style="margin-top:22px">全部媒体使用相对路径（<code>media/</code>、<code>../phase3_report/media/</code>），
+视频已转成 H.264 + yuv420p + faststart，浏览器可直接播放。</p>
 </body></html>
