@@ -14,7 +14,7 @@
 | ① Preprocessing（HaWoR + SAM3 + 关键帧 + 骨架重定向） | ✅ **3/3 条跑通** | `exit=0`，产物完整（§5） |
 | ② Keyframe translation（FLUX.2-klein-9B + 官方 LoRA） | ✅ **3/3 条跑通，共 9 张机器人关键帧** | §6 |
 | ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ✅ **3/3 条产出视频**（1024×576、20 fps、全帧无 NaN）；根因是 `connectors` 权重损坏，已修复 | §7 |
-| ④ Action labeling（DA-V2-L + flow-matching head） | ❌ 未运行 | 依赖 ③ |
+| ④ Action labeling（DA-V2-L + IDM） | ❌ 不可用 | IDM 只支持 3 种 embodiment，Shadow Hand 不在其中（§8.3） |
 | 官方权重 | ✅ 7/7 文件，4.0 GB，逐字节 + safetensors 头校验 | `checkpoints/robotryon/RoboTryOn` |
 | 基础模型 | FLUX ✅ 完整；LTX-2.5 ✅ 精简子集 76.3 GB 全部下完并校验 | 实测 **2.8–5.6 MB/s**，累计约 110 GB |
 | 独立环境 | ✅ `environments/robotryon` + `environments/hawor` | §3 |
@@ -115,11 +115,12 @@ numpy<2 / scipy / opencv-python-headless / pillow
 真正的根因是 `peft==0.17.1` 太旧（它 import 了 transformers 5.x 已删除的 `HybridCache`）；
 换 `peft==0.20.0` 后导入正常。现已成立：`robotryon.video.pipeline`、`infer_video.py` 都能跑。
 
-### 3.3 Stage ③ 的独立环境（进行中）
+### 3.3 Stage ③ 的独立环境（已建成并验证）
 
-为了不动已经跑通的 stage ①②，新建 `environments/robotryon_ltx`，对齐 `diffusers@90b4e34` +
-`accelerate==1.14.0` + `transformers==5.15.0` + `peft==0.20.0` + `numpy<2`，**torch 保留 2.6**
-（glibc 限制）。差异只保留这一条，其余单变量对照。
+为了不动已经跑通的 stage ①②，新建 `environments/robotryon_ltx`：
+**diffusers 0.40.0.dev0（git `90b4e34`）+ accelerate 1.14.0 + transformers 5.15.0 + peft 0.20.0
++ numpy 1.26.4 + tokenizers 0.22.2**，**torch 保留 2.6.0**（torch 2.8 的 wheel 是 manylinux_2_28，
+本机 glibc 2.17 装不上）。该环境已跑通 stage ③，输出与冻结环境**逐像素一致**（§7.7）。
 
 ---
 
@@ -224,7 +225,7 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 mask 外 24–28 dB 说明场景基本被保留；mask 内 ~11 dB 说明该区域确实被重写（这是预期的，那里要画机械手）。
 slot14 的人手不在画面内，模型没有可替换区域，因此没有重绘。
 
-## 7. Stage ③（Video synthesis）：跑通了流程，但输出全黑
+## 7. Stage ③（Video synthesis）：从全黑到根因定位（`connectors` 权重损坏）
 
 这一节是本轮最花时间、也最值得记录的部分。
 
@@ -351,6 +352,13 @@ offload 实现均无关。§7.2 的显存账仍然成立（单卡装不下、必
 
 三卡峰值显存：GPU0 27 837 MiB、GPU1 18 747 MiB、GPU2 18 748 MiB。
 
+### 7.7b 关于 block-level group offload（备选，未启用）
+
+审计建议的 `apply_group_offloading(..., offload_type="block_level")` 没有再做：
+三卡按层切分已经把 89 帧的 1024×576 跑到 9 s/step 且与 offload 逐像素一致，
+再叠一层 offload 只会更慢，没有新的信息量。**如果只有一张卡**，它仍是比 sequential offload
+更值得试的选项（粒度介于 model 与 sequential 之间），这一点记在这里备查。
+
 ### 7.8 官方样本对照组：**数据不可得**（需要授权）
 
 原计划用官方 demo 自带的 sample（`RyanL22/RoboTryOn-demo-assets`：预处理的片段 + 预编码 caption）
@@ -398,9 +406,14 @@ Shadow Hand）、相机内参是通用假设、单目而非双目。**这些属�
 
 **未修改**：`src/robotryon/**` 的算法代码（除 SAM3 checkpoint 传递），`configs/` 的默认参数，官方权重内容。
 
-### 8.1 一个必须记录的下载事故
+### 8.1 两个下载事故（都直接影响结论）
 
-HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼接」下载时，**部分分片无报错地短了**，
+**其一（数值错误，最严重）**：LTX 的 `connectors/diffusion_pytorch_model.safetensors` 在 12-10 20:14–21:19
+被我反复重启的多批区间 worker **并发追加到同名 `.part_*`**，拼接后长度正确、内容错位。
+后续所有 NaN 都源于此（§7.5–§7.6）。教训：下载器必须校验 sha256（现已加入 `fetch_ranged.py`），
+不能只对长度。
+
+**其二（进度损失）**：HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼接」下载时，**部分分片无报错地短了**，
 拼出 3 164 076 196 字节（应为 3 267 481 572），加载必然失败。
 第一次修复也不对：删掉分片想用整文件 `-C -` 续传，把已完成的 ~3 GB 一起删了。
 最终改用 `fetch_ranged.py`（逐片核对长度、只补缺失尾部、合并后核对总长）才得到正确文件。
@@ -408,7 +421,7 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 
 ---
 
-## 8.2 与论文的一致性 / 差异（v2 实测更新）
+### 8.2 与论文的一致性 / 差异（v2 实测更新）
 
 | 论文里的模块 | 本轮状态 | 说明 |
 |---|---|---|
@@ -443,20 +456,6 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 6. 单目、20 fps、`is_one2three=True` 都是官方支持项，未做任何 prompt / 参数搜索。
 
 ---
-
-## 10.5 与审计验收清单（E0–E8）的对照
-
-| 项 | 状态 | 证据 |
-|---|---|---|
-| E0 锁定版本/commit/patch/revision | ✅ | `FREEZE_v1.md`、`official_space/REVISIONS.txt`、`logs/phase4_freeze/sha256.txt` |
-| E1 connectors / VAE 条件编码有限 | ✅ | probe 逐模块检查通过（§7.6） |
-| E2 定位首个 NaN 的模块 | ✅（结论与预期不同） | 根因是 `connectors` 权重损坏；修复后全流程有限，探针 `diag_stage3_nan.py` 常驻 |
-| E3 修复三卡切分 | ✅ | `send_to_device` 递归 + 根参数/buffer + 末块输出 hook；9 s/step，逐像素与 offload 一致（§7.7） |
-| E4 一次全程无 NaN/Inf 的 49 帧诊断 | ✅ | `video_probe`：87 帧、512×288、全流程有限（画质不达标见 §7.9） |
-| E5 恢复官方分辨率与 8+3 步 | ✅ | 1024×576、8+3、89 帧 |
-| E6 slot15/13/14 有效视频 | ✅ | 89 / 97 / 105 帧，mean 137.0 / 135.2 / 150.4 |
-| E7 独立验证 IDM 加载与 embodiment | ✅ | `IDM.from_pretrained` OK（628.0 M），仅支持 3 种 embodiment（§8.3） |
-| E8 动作维度/限位/可执行性 | ❌ 不适用 | Shadow Hand 不在 IDM 支持的 embodiment 内，未伪造统计量（§8.3） |
 
 ## 10. 复现命令与运行记录
 
@@ -510,6 +509,20 @@ bash scripts/robotryon/run_stage3.sh \
 `run_stage3.sh` 已经把 `model.base` 指向本地 LTX 目录、`model.lora` 指向官方 `RoboTryOn/video`，
 其余保持 `configs/video/infer.yaml` 的默认值（1024×576、20 fps、8+3 步、`frames_range [49,145]`）。
 stage ④ 还需要 NVIDIA GR00T 的 `FlowMatchingActionHeadIDM`（§1.2），以及 ③ 的输出。
+
+### 10.1 与审计验收清单（E0–E8）的对照
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| E0 锁定版本/commit/patch/revision | ✅ | `FREEZE_v1.md`、`official_space/REVISIONS.txt`、`logs/phase4_freeze/sha256.txt` |
+| E1 connectors / VAE 条件编码有限 | ✅ | probe 逐模块检查通过（§7.6） |
+| E2 定位首个 NaN 的模块 | ✅（结论与预期不同） | 根因是 `connectors` 权重损坏；修复后全流程有限，探针 `diag_stage3_nan.py` 常驻 |
+| E3 修复三卡切分 | ✅ | `send_to_device` 递归 + 根参数/buffer + 末块输出 hook；9 s/step，逐像素与 offload 一致（§7.7） |
+| E4 一次全程无 NaN/Inf 的 49 帧诊断 | ✅ | `video_probe`：87 帧、512×288、全流程有限（画质不达标见 §7.9） |
+| E5 恢复官方分辨率与 8+3 步 | ✅ | 1024×576、8+3、89 帧 |
+| E6 slot15/13/14 有效视频 | ✅ | 89 / 97 / 105 帧，mean 137.0 / 135.2 / 150.4 |
+| E7 独立验证 IDM 加载与 embodiment | ✅ | `IDM.from_pretrained` OK（628.0 M），仅支持 3 种 embodiment（§8.3） |
+| E8 动作维度/限位/可执行性 | ❌ 不适用 | Shadow Hand 不在 IDM 支持的 embodiment 内，未伪造统计量（§8.3） |
 
 ### 运行记录
 
