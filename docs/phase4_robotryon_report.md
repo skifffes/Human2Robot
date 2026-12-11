@@ -441,10 +441,13 @@ Shadow Hand）、相机内参是通用假设、单目而非双目。**这些属�
   `openarm_rh56f1`、`rby1_wujihand2`、`gr1_fourier`。`label_actions.py` 直接从
   `metadata[embodiment]["statistics"]["action"]` 取归一化统计量，并用 `embodiment_id` 选
   per-embodiment 的 action encoder/decoder 行。
+- `configs/idm/da2l_flowmatch.yaml` 里写死了这三个的 `embodiment_id`：
+  `openarm_rh56f1 = 29`、`rby1_wujihand2 = 28`、`gr1_fourier = 27`。
+  这个 id 是 per-embodiment action encoder/decoder 的行号，**只对训练过的机器人存在**。
 - **Shadow Hand 不在其中**。硬要用只能伪造统计量或 embodiment_id，这被明确禁止，
-  而且得到的动作没有物理意义。要合法跑 stage ④，必须换成官方三种 embodiment 之一，
-  即再准备该机器人的 URDF + 17 关键点 embodiment YAML，并把 stage ②③ 用它的参考图重跑一遍
-  —— 这是本窗口之外的工程量。
+  而且得到的动作没有物理意义。要合法跑 stage ④，必须换成官方三种 embodiment 之一：
+  准备该机器人的 URDF + 17 关键点 embodiment YAML（含 video_size / action_groups / hand_groups）
+  + 参考图，把 stage ②③ 用它的参考图重跑一遍，再喂给 IDM。这是本窗口之外的工程量。
 
 ## 9. 局限（冻结时的真实状态）
 
