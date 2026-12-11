@@ -1,0 +1,10 @@
+    Uninstalling diffusers-0.43.0:
+      Successfully uninstalled diffusers-0.43.0
+Successfully installed diffusers-0.40.0.dev0
+/scratch2/lijh/Human2Robot/environments/robotryon_ltx/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+diffusers 0.40.0.dev0 | accelerate 1.14.0
+transformers 5.15.0 | peft 0.20.0 | numpy 1.26.4 | hub 1.33.0
+LTX2InContextPipeline ok
+robotryon.video.pipeline ok
+ENV2_DONE

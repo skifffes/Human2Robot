@@ -1,0 +1,71 @@
+== 冻结时间 ==
+2026-12-11 12:50:28 +0800
+== git ==
+== 环境版本 ==
+/scratch2/lijh/Human2Robot/environments/robotryon/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.bool` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/robotryon/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+/scratch2/lijh/Human2Robot/environments/robotryon/lib/python3.12/site-packages/sitecustomize.py:34: FutureWarning: In the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(_np, _name):
+torch 2.6.0+cu124 | cuda 12.4
+diffusers 0.43.0
+transformers 5.15.0
+peft 0.20.0
+accelerate 1.6.0
+hub 1.33.0
+numpy 1.26.4
+tokenizers 0.22.2
+gpu NVIDIA A40 45403 MiB
+== 服务器 ==
+ldd (GNU libc) 2.17
+Python 3.12.16
+== 权重文件（大小）==
+-- FLUX.2-klein-base-9B
+33G	checkpoints/robotryon/FLUX.2-klein-base-9B
+4902257696 checkpoints/robotryon/FLUX.2-klein-base-9B/text_encoder/model-00001-of-00004.safetensors
+4915960368 checkpoints/robotryon/FLUX.2-klein-base-9B/text_encoder/model-00002-of-00004.safetensors
+4983068496 checkpoints/robotryon/FLUX.2-klein-base-9B/text_encoder/model-00003-of-00004.safetensors
+1580230264 checkpoints/robotryon/FLUX.2-klein-base-9B/text_encoder/model-00004-of-00004.safetensors
+9801069272 checkpoints/robotryon/FLUX.2-klein-base-9B/transformer/diffusion_pytorch_model-00001-of-00002.safetensors
+8356121608 checkpoints/robotryon/FLUX.2-klein-base-9B/transformer/diffusion_pytorch_model-00002-of-00002.safetensors
+168120878 checkpoints/robotryon/FLUX.2-klein-base-9B/vae/diffusion_pytorch_model.safetensors
+-- LTX-2.5-Diffusers
+87G	checkpoints/robotryon/LTX-2.5-Diffusers
+106507972 checkpoints/robotryon/LTX-2.5-Diffusers/audio_vae/diffusion_pytorch_model.safetensors
+6344489120 checkpoints/robotryon/LTX-2.5-Diffusers/connectors/diffusion_pytorch_model.safetensors
+834313392 checkpoints/robotryon/LTX-2.5-Diffusers/diffusion_decoder/diffusion_pytorch_model.safetensors
+3808466 checkpoints/robotryon/LTX-2.5-Diffusers/duration_head/diffusion_pytorch_model.safetensors
+995743320 checkpoints/robotryon/LTX-2.5-Diffusers/latent_upsampler/diffusion_pytorch_model.safetensors
+9699368752 checkpoints/robotryon/LTX-2.5-Diffusers/ltx-2.5-22b-distilled-lora-450-bf16.safetensors
+1422130776 checkpoints/robotryon/LTX-2.5-Diffusers/prompt_enhancer/model-00001-of-00003.safetensors
+4987105346 checkpoints/robotryon/LTX-2.5-Diffusers/prompt_enhancer/model-00002-of-00003.safetensors
+3799615716 checkpoints/robotryon/LTX-2.5-Diffusers/prompt_enhancer/model-00003-of-00003.safetensors
+261943760 checkpoints/robotryon/LTX-2.5-Diffusers/temporal_latent_upsampler/diffusion_pytorch_model.safetensors
+4961189118 checkpoints/robotryon/LTX-2.5-Diffusers/text_encoder/model-00001-of-00005.safetensors
+4966688198 checkpoints/robotryon/LTX-2.5-Diffusers/text_encoder/model-00002-of-00005.safetensors
+4884113678 checkpoints/robotryon/LTX-2.5-Diffusers/text_encoder/model-00003-of-00005.safetensors
+4986341908 checkpoints/robotryon/LTX-2.5-Diffusers/text_encoder/model-00004-of-00005.safetensors
+4121215522 checkpoints/robotryon/LTX-2.5-Diffusers/text_encoder/model-00005-of-00005.safetensors
+9932336016 checkpoints/robotryon/LTX-2.5-Diffusers/transformer_full/diffusion_pytorch_model-00001-of-00004.safetensors
+9919463480 checkpoints/robotryon/LTX-2.5-Diffusers/transformer_full/diffusion_pytorch_model-00002-of-00004.safetensors
+9986144288 checkpoints/robotryon/LTX-2.5-Diffusers/transformer_full/diffusion_pytorch_model-00003-of-00004.safetensors
+8138277304 checkpoints/robotryon/LTX-2.5-Diffusers/transformer_full/diffusion_pytorch_model-00004-of-00004.safetensors
+1452233194 checkpoints/robotryon/LTX-2.5-Diffusers/vae/diffusion_pytorch_model.safetensors
+== 官方权重 ==
+1 checkpoints/robotryon/RoboTryOn/.cache/huggingface/.gitignore
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/.gitattributes.lock
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/README.md.lock
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/idm/config.json.lock
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/idm/experiment_cfg/metadata.json.lock
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/idm/model.safetensors.lock
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/image/pytorch_lora_weights.safetensors.lock
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/image/x_embedder.safetensors.lock
+0 checkpoints/robotryon/RoboTryOn/.cache/huggingface/download/video/pytorch_lora_weights.safetensors.lock
+1438 checkpoints/robotryon/RoboTryOn/README.md
+2614 checkpoints/robotryon/RoboTryOn/idm/config.json
+96805 checkpoints/robotryon/RoboTryOn/idm/experiment_cfg/metadata.json
+2512228128 checkpoints/robotryon/RoboTryOn/idm/model.safetensors
+444621672 checkpoints/robotryon/RoboTryOn/image/pytorch_lora_weights.safetensors
+8388704 checkpoints/robotryon/RoboTryOn/image/x_embedder.safetensors
+1308752560 checkpoints/robotryon/RoboTryOn/video/pytorch_lora_weights.safetensors

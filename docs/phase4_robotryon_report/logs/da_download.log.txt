@@ -1,0 +1,2 @@
+cached at /scratch/lijh/.cache/huggingface/hub/models--depth-anything--Depth-Anything-V2-Large-hf/snapshots/7581137eff8d4e94f6e796d3baea0e9fa79b22d2
+DA_DONE

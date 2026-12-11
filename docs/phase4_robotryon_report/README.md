@@ -10,6 +10,9 @@
 | `media/stage1_slot{15,13,14}.jpg` | stage ① 产物可视化：红色=人类手臂/手掩码，绿色=物体掩码，黄线=重定向后的 17 关键点 |
 | `media/keyframe_sheet_slot{15,13,14}.jpg` | stage ② 结果：左=人类关键帧，右=官方 FLUX 模型生成的机器人关键帧 |
 | `media/reference_shadow_ego.png` | 目标机器人参考图（Shadow Hand，由 MJCF 渲染，白底） |
+| `logs/` | 关键运行日志（probe、三卡切分、官方环境复跑、权重重下、环境构建）与 `sha256.txt` 全集 |
+| `official_space/` | 官方 Demo 的 core.py / requirements.txt / 视频配置 / 钉死的 revision |
+| `FREEZE_v1.md` | 失败实验冻结记录 |
 | `html/index.html` | 汇总网页（方法、三条样例、与 Ego2Robot/Mitty 的并排对照、复现状态） |
 | `html/media/` | 网页用到的全部图片与 20 fps 视频片段（相对路径，可直接拷贝） |
 
