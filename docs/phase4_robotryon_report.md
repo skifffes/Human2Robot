@@ -188,7 +188,7 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 | ② slot13 | 4 张关键帧 | **317 s** | **35 505 MiB** | 单张 ~57 s |
 | ② slot14 | 2 张关键帧 | **171 s** | **35 505 MiB** | 单张 ~40 s |
 | ③ video synthesis（slot15，89 帧 1024×576） | 1 段 89 帧 | **~370 s** | **23 779 MiB** | sequential CPU offload；输出全 NaN（§7.3） |
-| ④ action labeling | — | — | — | 不可用：IDM 仅支持 3 种 embodiment（§8.3） |
+| ④ action labeling | — | — | — | 不在本轮范围（§8.3 记录 IDM 的 embodiment 限制） |
 
 ① 的显存主要来自 SAM3，HaWoR 单帧回归只占几 GB；② 的 35.5 GB 中，FLUX 主体 bf16 约 17 GB，
 其余是 1024×576 的激活与 VAE。两者可以串行跑在同一张卡上，不需要并行。
@@ -467,7 +467,7 @@ stage ③ 于是原样延续人臂，并在无关键帧约束的时段里把场�
 | ① 关键帧选择 / 骨架重定向 / SAM3 掩码 | ✅ 一致 | 官方阈值与 prompt 未改 |
 | ② 关键帧翻译（FLUX.2-klein 9B + LoRA） | ✅ 一致 | 9 张关键帧；官方超参 |
 | ③ 视频合成（LTX-2.5 + IC-LoRA + distilled LoRA） | ✅ **3/3 跑通** | 1024×576、20 fps、8+3 步；三条视频见 `outputs/robotryon/rgb_only/<ep>/video/` |
-| ④ 动作标注（DA-V2-L + IDM） | ❌ 不可用（embodiment 不匹配） | 见下 |
+| ④ 动作标注（DA-V2-L + IDM） | ⬜ 不在本轮范围 | 见 §8.3（记录限制，不是 blocker） |
 | 双目输入 | —（不适用） | 官方支持单目（`views: mono`），LIBERO-Ego 是单目 |
 
 ### 8.3 Stage ④ 为什么不能直接用于 Shadow Hand（实测）
@@ -489,7 +489,7 @@ stage ③ 于是原样延续人臂，并在无关键帧约束的时段里把场�
 
 ## 9. 局限（冻结时的真实状态）
 
-1. **stage ①②③ 三条 episode 全部产出可用结果**（3 条机器人视频，1024×576 / 20 fps / 无 NaN）；stage ④ 因 embodiment 不匹配无法运行（§8.3）。
+1. **stage ①②③ 三条 episode 全部产出可用结果**（3 条机器人视频，1024×576 / 20 fps / 无 NaN）；stage ④ 因 embodiment 不在 IDM 支持的范围内、按约定不纳入本轮行（§8.3）。
 2. **target embodiment 换成 Shadow Hand（单右手）**，与论文的 GR1 不同：形态、自由度、参考图都不是作者的。
 3. **相机内参用通用假设**（fx=fy=500），不是数据集标定值；影响 retarget 尺度与 skeleton 投影。
 4. **基础模型**：FLUX 与 LTX-2.5 精简子集均已按官方 LFS sha256 逐文件校验（`connectors` 曾损坏，已修复）。
