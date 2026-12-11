@@ -351,6 +351,40 @@ offload 实现均无关。§7.2 的显存账仍然成立（单卡装不下、必
 
 三卡峰值显存：GPU0 27 837 MiB、GPU1 18 747 MiB、GPU2 18 748 MiB。
 
+### 7.8 官方样本对照组：**数据不可得**（需要授权）
+
+原计划用官方 demo 自带的 sample（`RyanL22/RoboTryOn-demo-assets`：预处理的片段 + 预编码 caption）
+跑一遍 stage ③，与 LIBERO-Ego slot15 在同一配置下对比，以区分"官方路径问题"与"数据适配问题"。
+
+实测：该 dataset 用本机 token 访问返回 `Repository not found`（带 token 也是），
+GitHub 仓库里也没有任何样例视频（只有 `assets/logo.png`）。**因此需要用户授权**：
+要么把 `RyanL22/RoboTryOn-demo-assets` 对该 token 授权，要么提供官方 demo 的输入片段。
+
+在没有该数据集的情况下，本报告用三条独立证据代替这组对照：
+(a) 官方 `core.py` 与本仓库的 `infer_video.py` 调用序列一致（`synthesize` 直通）；
+(b) 三方跑法（offload / 三卡切分 / 官方 diffusers 版本）**逐像素一致** → 实现路径本身没有分歧；
+(c) 官方 `configs/video/infer.yaml` 与仓库副本逐字节相同（已 diff）。
+
+### 7.9 一个容易踩的坑：512×288 诊断结果接近全黑（不是 bug）
+
+诊断阶段用 512×288 跑出的视频虽然全帧有限，但亮度只有 ~3（接近全黑）。
+原因：`reference_downscale_factor = W1 // skel_w`，在 1024×576 时是 `1024//512 = 2`（与训练一致），
+在 512×288 时变成 `512//512 = 1`，参考条件的尺度超出训练分布，模型输出退化。
+**因此诊断用的低分辨率只能用来查 NaN，不能用来判断画质**；正式结果必须回到 1024×576。
+
+### 7.10 三条 episode 的最终结果
+
+| episode | 帧数 | 分辨率 | 平均亮度 | 非黑帧 | 并行方式 | 备注 |
+|---|---|---|---|---|---|---|
+| slot15 | 89 | 1024×576 | 137.0 | 89/89 | sequential offload（基准）/ 3 卡切分（等价） | 人手抓沙拉酱瓶 |
+| slot13 | 97 | 1024×576 | 135.2 | 97/97 | 3×A40 按层切分 | 强遮挡片段 |
+| slot14 | 105 | 1024×576 | 150.4 | 105/105 | 3×A40 按层切分 | 手部多数帧出画 |
+
+画质说明（如实记录）：三条视频都是"机器人手臂/灵巧手替代人手、场景保留"的合理结果，
+但**不是照片级**：手部偏大、边缘偶有模糊，个别帧手指结构不清晰。
+这与论文的 demo 视频有差距，可能来源包括：目标 embodiment 不是 GR1（我们的参考图是自渲染的
+Shadow Hand）、相机内参是通用假设、单目而非双目。**这些属于既有差异，不是本轮失败的产物。**
+
 ## 8. 本轮代码改动（全部为兼容/适配，另附 patch）
 
 | 文件 | 类型 | 内容 |
@@ -410,6 +444,20 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 
 ---
 
+## 10.5 与审计验收清单（E0–E8）的对照
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| E0 锁定版本/commit/patch/revision | ✅ | `FREEZE_v1.md`、`official_space/REVISIONS.txt`、`logs/phase4_freeze/sha256.txt` |
+| E1 connectors / VAE 条件编码有限 | ✅ | probe 逐模块检查通过（§7.6） |
+| E2 定位首个 NaN 的模块 | ✅（结论与预期不同） | 根因是 `connectors` 权重损坏；修复后全流程有限，探针 `diag_stage3_nan.py` 常驻 |
+| E3 修复三卡切分 | ✅ | `send_to_device` 递归 + 根参数/buffer + 末块输出 hook；9 s/step，逐像素与 offload 一致（§7.7） |
+| E4 一次全程无 NaN/Inf 的 49 帧诊断 | ✅ | `video_probe`：87 帧、512×288、全流程有限（画质不达标见 §7.9） |
+| E5 恢复官方分辨率与 8+3 步 | ✅ | 1024×576、8+3、89 帧 |
+| E6 slot15/13/14 有效视频 | ✅ | 89 / 97 / 105 帧，mean 137.0 / 135.2 / 150.4 |
+| E7 独立验证 IDM 加载与 embodiment | ✅ | `IDM.from_pretrained` OK（628.0 M），仅支持 3 种 embodiment（§8.3） |
+| E8 动作维度/限位/可执行性 | ❌ 不适用 | Shadow Hand 不在 IDM 支持的 embodiment 内，未伪造统计量（§8.3） |
+
 ## 10. 复现命令与运行记录
 
 ```bash
@@ -431,6 +479,20 @@ bash scripts/robotryon/run_stage1.sh outputs/ego2robot/rgb_only/15_libero_object
 # 5) stage ②（需 FLUX）
 bash scripts/robotryon/run_stage2.sh outputs/robotryon/rgb_only/slot15/episode slot15
 ```
+
+### 本轮的实验矩阵（命令与产物一一对应）
+
+| 编号 | 命令要点 | 产物 | 结果 |
+|---|---|---|---|
+| R1 | `diag_stage3_nan.py` + sequential offload + [49,49] + 512×288 | `slot15/video_probe` | 全流程有限；画质接近全黑（§7.9） |
+| R2 | 同上但官方配置（1024×576，[49,145]） | `slot15/video` | 89 帧、mean 137.0、峰值 22 991 MiB |
+| R3 | `run_stage3_shard.py` + 3×A40，官方配置 | `slot15/video_shard3gpu` | 与 R2 逐像素一致，9 s/step |
+| R4 | R3 但用 `environments/robotryon_ltx`（diffusers 90b4e34 / accelerate 1.14） | `slot15/video_env90b4e34` | 与 R2 逐像素一致 |
+| R5 | R3 跑 slot13 / slot14 | `slot13/video`、`slot14/video` | 97 / 105 帧，全帧有限 |
+| R6 | `IDM.from_pretrained(idm, cpu)` | — | 成功，628.0 M 参数 |
+| R7 | v1 的六次失败对照（offload/model offload/shards/upsample/no-distilled/sdpa） | `logs/robotryon/stage3_*.log` | 全部 NaN（当时用的是坏 `connectors`） |
+
+对照组 R0（官方 demo 样本）**未做**：数据集 `RyanL22/RoboTryOn-demo-assets` 私有，见 §7.8。
 
 ### 怎么续跑 stage ③（下一个窗口）
 
@@ -463,4 +525,13 @@ stage ④ 还需要 NVIDIA GR00T 的 `FlowMatchingActionHeadIDM`（§1.2），�
 | 12-10 16:35 | stage ② slot13 / slot14 完成（共 9 帧） |
 | 12-10 22:00 | FLUX 49.26 GB 完整下载并校验 |
 | 12-11 00:20 | LTX 精简子集 76.3 GB 完整下载并校验 |
-| 12-11 00:57 | stage ③ 跑通（89 帧），latent 全 NaN → 输出全黑，记录为硬件容量限制 |
+| 12-11 00:57 | stage ③ 跑通（89 帧），latent 全 NaN → 输出全黑，v1 误判为硬件容量限制 |
+| 12-11 12:50 | 冻结 v1 失败实验（`FREEZE_v1.md`），抓取官方 Space 的 requirements/core.py/revision |
+| 12-11 12:56 | 逐文件 sha256 对照官方 LFS OID：17 个一致，**`connectors` 内容损坏** |
+| 12-11 13:42 | `connectors` 重下并校验通过（`3100defa…`） |
+| 12-11 13:59 | probe 跑通：全流程有限，NaN 消失（512×288） |
+| 12-11 14:16 | 官方配置 1024×576 出片：89 帧、mean 137.0、峰值 22 991 MiB |
+| 12-11 14:31 | 三卡切分跑通（9 s/step），与 offload 输出逐像素一致 |
+| 12-11 14:38 | 官方 diffusers `90b4e34` + accelerate 1.14 环境复跑，仍逐像素一致 |
+| 12-11 14:48 | slot13 / slot14 出片（97 / 105 帧） |
+| 12-11 14:5x | IDM 加载成功（628 M 参数），确认仅支持 3 种 embodiment |
