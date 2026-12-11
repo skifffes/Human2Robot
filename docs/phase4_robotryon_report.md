@@ -184,7 +184,7 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 | ② slot13 | 4 张关键帧 | **317 s** | **35 505 MiB** | 单张 ~57 s |
 | ② slot14 | 2 张关键帧 | **171 s** | **35 505 MiB** | 单张 ~40 s |
 | ③ video synthesis（slot15，89 帧 1024×576） | 1 段 89 帧 | **~370 s** | **23 779 MiB** | sequential CPU offload；输出全 NaN（§7.3） |
-| ④ action labeling | — | — | — | 未运行 |
+| ④ action labeling | — | — | — | 不可用：IDM 仅支持 3 种 embodiment（§8.3） |
 
 ① 的显存主要来自 SAM3，HaWoR 单帧回归只占几 GB；② 的 35.5 GB 中，FLUX 主体 bf16 约 17 GB，
 其余是 1024×576 的激活与 VAE。两者可以串行跑在同一张卡上，不需要并行。
