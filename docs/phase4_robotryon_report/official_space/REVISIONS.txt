@@ -1,0 +1,5 @@
+官方 Demo Space: RyanL22/RoboTryOn (sha 1454d473dedee5fd8be2c8ba4de0755c7e21e008, 2026-11-12)
+FLUX_REVISION = 32773329fbe7e81a90ef971740e8ba4b0364ecf3
+LTX_REVISION  = a6de4b5354f078db24d9cf4778c14846788aea3d
+抓取时间: 2026-12-11 12:56 +0800
+来源: https://huggingface.co/spaces/RyanL22/RoboTryOn/raw/main/

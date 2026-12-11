@@ -13,7 +13,7 @@
 |---|---|---|
 | ① Preprocessing（HaWoR + SAM3 + 关键帧 + 骨架重定向） | ✅ **3/3 条跑通** | `exit=0`，产物完整（§5） |
 | ② Keyframe translation（FLUX.2-klein-9B + 官方 LoRA） | ✅ **3/3 条跑通，共 9 张机器人关键帧** | §6 |
-| ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ⚠️ **跑通但输出全黑**（22B 权重在单卡 46 GB 上只能走 CPU offload，latent 全 NaN） | §7 |
+| ③ Video synthesis（LTX-2.5 + 官方 LoRA） | ✅ **3/3 条产出视频**（1024×576、20 fps、全帧无 NaN）；根因是 `connectors` 权重损坏，已修复 | §7 |
 | ④ Action labeling（DA-V2-L + flow-matching head） | ❌ 未运行 | 依赖 ③ |
 | 官方权重 | ✅ 7/7 文件，4.0 GB，逐字节 + safetensors 头校验 | `checkpoints/robotryon/RoboTryOn` |
 | 基础模型 | FLUX ✅ 完整；LTX-2.5 ✅ 精简子集 76.3 GB 全部下完并校验 | 实测 **2.8–5.6 MB/s**，累计约 110 GB |
@@ -42,9 +42,11 @@
 | `idm/model.safetensors` | 2512.2 MB | 651 | `action_head.action_decoder.layer1.weight` |
 | `idm/config.json` 等小文件 | — | — | — |
 
-`idm/config.json` 暴露：`action_dim: 66`、`action_horizon: 20`，动作头 `_target_` 是
-**`gr00t.model.action_head.flow_matching_action_head_idm.FlowMatchingActionHeadIDM`**
-→ IDM 阶段还依赖 NVIDIA **GR00T**，而 `pyproject.toml` 没有声明（第四个外部件）。
+`idm/config.json` 暴露：`action_dim: 66`、`action_horizon: 20`，动作头 `_target_` 写的是
+`gr00t.model.action_head.flow_matching_action_head_idm.FlowMatchingActionHeadIDM`。
+**这不等于需要安装 NVIDIA GR00T**：`robotryon/idm/model.py` 自带 `_legacy_config()` / `_legacy_state_dict()`
+把它转成自己的实现再 `load_state_dict(..., strict=True)`（源码 L262–L275、L288、L316）。
+v1 报告据此判断"需要 GR00T"是错的，已改正；是否真能加载要实测（§8.2）。
 
 ---
 
@@ -88,24 +90,36 @@ cp -a environments/robotryon environments/hawor
 | `ffmpeg` 不存在 | 系统无 ffmpeg | `environments/bin/ffmpeg`（静态版，Phase 2 已有） |
 | SAM3 首次使用要联网 | `Sam3Video` 不传 checkpoint，走 HF hub | **patch `0102`**：读 `ROBOTRYON_SAM3_CHECKPOINT`，默认行为不变 |
 
-### 3.2 视频阶段的依赖问题（已解决：是 peft 太旧，不是死锁）
+### 3.2 视频阶段的依赖：官方 Demo 的真实 pin（已拿到原文）
 
-Demo Space 的 `requirements.txt` 才是真实环境（存档于 `configs/robotryon/demo_space_requirements.txt`）：
-`diffusers @ git+…@90b4e34`、`transformers==5.15.0`、**`peft==0.20.0`**、`torch==2.8.0`。
-
-我一开始追出了看似无解的死锁（`ltx2` 要 `hub<1.0`、transformers 5.15 要 `hub>=1.0`），
-最后定位到真正的根因：**`peft==0.17.1` 太旧** —— 它在 `peft_model.py` 里
-`from transformers import … HybridCache …`，而 transformers 5.x 已移除该类。换成 Demo 钉的
-`peft==0.20.0` 之后：
+Demo Space `RyanL22/RoboTryOn` 的 `requirements.txt`（存档 `docs/phase4_robotryon_report/official_space/requirements.txt`）：
 
 ```
-robotryon.video.pipeline … OK        # 之前 ImportError
-Flux2KleinPipeline        … OK       # stage ② 用的就是它
+torch==2.8.0 / torchvision==0.23.0
+diffusers @ git+https://github.com/huggingface/diffusers@90b4e34e79a86ec5e7f2437634fe95ecd2108796
+transformers==5.15.0 / peft==0.20.0 / accelerate==1.14.0
+numpy<2 / scipy / opencv-python-headless / pillow
 ```
 
-最终可用组合（`environments/robotryon`）：**diffusers 0.43.0 + transformers 5.15.0 +
-peft 0.20.0 + huggingface-hub 1.33.0 + tokenizers 0.22.2 + torch 2.6.0+cu124**。
-结论：**代码侧不阻塞 stage ③**——`robotryon.video.pipeline`、`infer_video.py` 都能跑。真正的限制是显存（§7.2）。
+`core.py` 顶部还钉死了基础模型 revision：
+`FLUX_REVISION = 32773329…`、`LTX_REVISION = a6de4b53…`，并注明 *"later LTX revisions add components"*。
+
+| 依赖 | 官方 | 冻结环境（v1） | 说明 |
+|---|---|---|---|
+| torch | 2.8.0 | 2.6.0+cu124 | **2.8 的 wheel 是 manylinux_2_28，本机 glibc 2.17 装不上**（已核实 PyPI 元数据） |
+| diffusers | git `90b4e34` | 0.43.0 | 可对齐，见 §3.3 |
+| accelerate | 1.14.0 | **1.6.0** | offload 实现随版本变化，值得对齐 |
+| numpy | <2 | 1.26.4 | 已满足 |
+
+早前 v1 报告把 `robotryon.video.pipeline` 导入失败归因于"hub<1.0 vs transformers 5.15 死锁"，
+真正的根因是 `peft==0.17.1` 太旧（它 import 了 transformers 5.x 已删除的 `HybridCache`）；
+换 `peft==0.20.0` 后导入正常。现已成立：`robotryon.video.pipeline`、`infer_video.py` 都能跑。
+
+### 3.3 Stage ③ 的独立环境（进行中）
+
+为了不动已经跑通的 stage ①②，新建 `environments/robotryon_ltx`，对齐 `diffusers@90b4e34` +
+`accelerate==1.14.0` + `transformers==5.15.0` + `peft==0.20.0` + `numpy<2`，**torch 保留 2.6**
+（glibc 限制）。差异只保留这一条，其余单变量对照。
 
 ---
 
@@ -187,6 +201,11 @@ FileNotFoundError: robot model not found: …/GR1T1_fourier_hand_6dof.urdf
 | episode | 关键帧 | 每张耗时 | 机器人形态 |
 |---|---|---|---|
 | slot15 | 3（t=0, 54, 93） | ~40 s | 灵巧手（多指），与人手姿态对应 |
+
+> 帧数说明：stage ② 的产物是 PNG，与视频帧数无关。stage ③ 里出现的 **89 帧**来自
+> `frames_range=[49,145]` 的主跑（94 帧被截到 89 帧），**57 帧 / 33 帧**来自
+> `frames_range=[49,49]` 的诊断跑（94 帧被切成 57+33 两段）。两者不是同一次运行，
+> v1 报告没有标清楚，此处更正。
 | slot13 | 4（t=0, 53, 88, 96） | ~40 s | 同上 |
 | slot14 | 2（t=0, 108） | ~40 s | 同上（该条手部多数帧出画） |
 
@@ -223,24 +242,32 @@ slot14 的人手不在画面内，模型没有可替换区域，因此没有重�
 | 其余（vae/audio_vae/vocoder/latent_upsampler/配置） | ~2.4 GB | |
 | **合计** | **76.3 GB** | 实测 2.8–5.6 MB/s，累计约 8 小时 |
 
-### 7.2 显存：22B 模型 + 10 GB adapter，一张 A40 装不下
+### 7.2 显存账（单位统一为 GiB 重算）
 
-先把账算清楚：`transformer_full` bf16 约 **35.4 GB**，官方两个 adapter（IC-LoRA 1.3 GB + 蒸馏 LoRA 9.03 GB）
-作为 PEFT 权重常驻在 transformer 里，合计约 **45.7 GB** —— 已经超过 A40 可用的 **44.34 GiB**，
-所以**连权重都放不进去**，与激活值无关。实测每次都卡在 `.to(device)`：
+v1 报告写成"45.7 GB > 44.34 GiB"，混用了十进制 GB 与 GiB —— 45.7 GB 只有 **42.6 GiB**，
+按这个比法是能装下的。用 GiB 重算（1 GiB = 1.0737 GB）：
 
-| 尝试 | 结果 |
-|---|---|
-| `pipe.to("cuda")` | **OOM**：44.34 GiB 占满，`16.81 MiB free` |
-| 跳过 `prompt_enhancer`（省 9.5 GB）+ 512×288 | 仍 **OOM**（`6.81 MiB free`） |
-| `enable_model_cpu_offload()`（跳过 prompt_enhancer，512×288） | 仍 **OOM**（`16.81 MiB free`）：offload 只在 forward 之间搬，forward 时 45.7 GB 必须同时在场 |
-| `device_map="balanced"` 跨 3 卡 | **不支持**：`LTX2VideoTransformer3DModel` 没有 `_no_split_modules` |
-| 手工按层切分到 3 卡（自写 `run_stage3_shard.py`） | 权重能分开放下，但 LTX 的 **RoPE 缓存在各 block 间共享**，`apply_split` 里 `split_x * cos_u` 跨卡报错（cuda:1 vs cuda:0）；要修就得改模型内部，超出"不改算法"的边界 |
-| `enable_sequential_cpu_offload()`（逐层卸载） | ✅ **跑通**：89 帧 1024×576，峰值显存 **23 779 MiB**，约 6 分钟 —— 但结果全黑，见 §7.3 |
+| 组件 | 十进制 | GiB |
+|---|---|---|
+| `transformer_full`（bf16） | 35.37 GB | 32.9 |
+| IC-LoRA + 蒸馏 LoRA（作为 PEFT 权重常驻 transformer 内） | 1.3 + 9.03 GB | 9.6 |
+| `connectors` | 5.91 GB | 5.5 |
+| `vae` + `audio_vae` + `vocoder` + `diffusion_decoder` | ~2.6 GB | ~2.4 |
+| **小计（官方 demo 的文件集，不含 text_encoder / prompt_enhancer）** | **≈ 54 GB** | **≈ 50.4** |
+| `prompt_enhancer`（只在 main revision 存在，官方 demo 不用） | 9.51 GB | 8.9 |
+| `text_encoder`（只在预编码时需要，视频阶段不加载） | 22.28 GB | 20.8 |
+
+A40 可用显存 **44.34 GiB**。所以：**即使按官方 demo 的最小文件集，权重常驻就有约 50.4 GiB，
+`pipe.to("cuda")` 必然 OOM**（实测 `16.81 MiB free` 时崩在 `.to(device)`）；加激活值更不可能。
+这一条与"NaN 从哪来"是两件事，v1 把它们混为一谈，此处分开。
 
 ### 7.3 但结果是全黑：latent 全 NaN
 
-生成的 `video_ego_view.mp4` 有 89 帧、1024×576、20 fps，**每一帧都是纯黑**。逐层插桩后定位：
+生成的 `video_ego_view.mp4` 有 89 帧、1024×576、20 fps，**每一帧都是纯黑**。
+
+> 粒度更正：v1 报告写"逐层插桩"，实际只是在**每次 `StereoIcLoraPipeline.__call__` 返回后**
+> 检查最终张量（`_install_call_debug`），既看不到第几步，也看不到哪一层。真正的逐 timestep /
+> 逐 block 探针是后来的 `scripts/robotryon/diag_stage3_nan.py`（§7.6）。
 
 ```
 [diag-call] sigmas=8  out=(1, 128, 8, 18, 32)  nan_frac=1.0000 absmax=nan   # 第一阶段就去噪成 NaN
@@ -270,6 +297,60 @@ slot14 的人手不在画面内，模型没有可替换区域，因此没有重�
 - 兼容补丁：`patches/0103-robotryon-ltx-cpu-offload.patch`（`build_pipeline` 增加 `offload`/`dtype`）、
   `patches/0104-robotryon-ltx-skip-prompt-enhancer.patch`（可选跳过 prompt_enhancer，默认行为不变）
 
+### 7.5 权重完整性校验：找到一个真正坏掉的权重
+
+官方 LFS sha256 取自 `HEAD /resolve/<rev>/<path>` 的 `x-linked-etag`；本地 `sha256sum`。
+对照结果（完整表见 `logs/phase4_freeze/sha256.txt`）：
+
+| 文件 | 本地 sha256 | 官方 sha256 | 结论 |
+|---|---|---|---|
+| `transformer_full/*`（4 片） | d1a688c6… / d7764111… / 992d1bf0… / a8c215f2… | 同 | ✅ 一致 |
+| `text_encoder/*`（5 片） | 8d296b3a… 等 | 同 | ✅ 一致 |
+| `ltx-2.5-22b-distilled-lora-450-bf16` | d0ead6a7… | d0ead6a7… | ✅ 一致 |
+| `vae` / `vocoder` / `audio_vae` | 425f0dfa… / c99dde14… / 45dcb1c3… | 同 | ✅ 一致 |
+| **`connectors/diffusion_pytorch_model.safetensors`** | **02c270ff…** | **3100defa…** | ❌ **内容损坏**（大小 6 344 489 120 正确） |
+| `diffusion_decoder/diffusion_pytorch_model.safetensors` | bb3801cc… | main=bb3801cc…，pinned=f51cdd8f… | ⚠️ 不是损坏，是 revision 差异（见下） |
+| `FLUX/transformer`、`FLUX/vae`、`FLUX/text_encoder` | 1f63382a… 等 | 同 | ✅ 一致 |
+
+`connectors` 是文本条件进入 transformer 的必经模块；它损坏**足以让第一轮去噪就产生全 NaN**。
+损坏原因：12-10 20:14–21:19 我为提速反复启动多批区间 worker，**同名 `.part_*` 被并发追加**，
+拼接后大小正确但内容错位；当时的校验只看字节数。
+
+`diffusion_decoder` 则是官方两个 revision 本身就不同（main `bb3801cc` vs pinned `f51cdd8f`），
+我们下的是 main，**不算损坏**；要严格对齐 demo 得单独取 pinned 版本。
+
+### 7.6 修复后的重跑：NaN 消失，视频正常
+
+替换为官方 sha256 的 `connectors` 后，用**同一个冻结环境、同一条命令**（`sequential` offload、
+官方配置 1024×576 / `frames_range=[49,145]`）重跑：
+
+| 项 | v1（坏权重） | v2（修复后） |
+|---|---|---|
+| latent | 100% NaN | **全部有限**（probe 覆盖 connectors / vae.encode / prepare_latents / 48 个 block / proj_out / norm_out / 每个 step） |
+| 输出 | 89 帧全黑（mean 0，max 0） | 89 帧，**mean 137.0，std 53.8，89/89 非黑帧** |
+| 峰值显存 | — | **22 991 MiB**（sequential offload） |
+| 墙钟 | — | 约 **9 分钟**（43.7 s/step） |
+
+结论：**NaN 的根因是损坏的 `connectors` 权重**，与显存容量、diffusers/accelerate 版本、
+offload 实现均无关。§7.2 的显存账仍然成立（单卡装不下、必须 offload 或切分），但那是"跑不跑得起来"
+的问题，不是"NaN"的问题。
+
+### 7.7 单变量对照：offload vs 三卡切分 vs 官方环境
+
+修好 `run_stage3_shard.py`（递归迁移嵌套张量、根参数/buffer、末块输出回主卡）后，用官方配置跑三组：
+
+| 运行 | 环境 | 并行方式 | 帧数 | mean / std | 与基准的最大像素差 |
+|---|---|---|---|---|---|
+| `video_official` | 冻结环境（diffusers 0.43 / accelerate 1.6） | sequential offload | 89 | 137.04 / 53.81 | 基准 |
+| `video_shard3gpu` | 同上 | **3×A40 按层切分** | 89 | 137.04 / 53.81 | **0.0** |
+| `video_env90b4e34` | **diffusers `90b4e34` + accelerate 1.14** | 3×A40 按层切分 | 89 | 137.04 / 53.81 | **0.0** |
+
+三组**逐像素完全一致**。这说明：
+- 三卡切分（19 s/step → **9 s/step**，约 4.7×）与逐层 offload 数值等价；
+- 换成官方钉的 diffusers/accelerate 也不改变结果——**版本差异不是这次 NaN 的原因**。
+
+三卡峰值显存：GPU0 27 837 MiB、GPU1 18 747 MiB、GPU2 18 748 MiB。
+
 ## 8. 本轮代码改动（全部为兼容/适配，另附 patch）
 
 | 文件 | 类型 | 内容 |
@@ -293,31 +374,37 @@ HaWoR 的 `hawor.ckpt`（3.1 GB）第一次用「多路区间 curl + 事后拼�
 
 ---
 
-## 8.2 与论文的一致性 / 差异
+## 8.2 与论文的一致性 / 差异（v2 实测更新）
 
 | 论文里的模块 | 本轮状态 | 说明 |
 |---|---|---|
-| ① 手部重建（HaWoR，逐帧 MANO 回归） | ✅ 一致 | 用作者指定的 HaWoR，官方权重，未换模型 |
-| ① 关键帧选择（按手指运动/遮挡打分） | ✅ 一致 | 官方 `keyframes.json` 的 `threshold`/`reasons` 原样输出 |
-| ① 骨架重定向到目标机器人 17 关键点 | ✅ 一致（换 embodiment） | 算法一致，目标机器人换成 Shadow Hand（官方 GR1 URDF 未分发） |
-| ① SAM3 人手/物体掩码 | ✅ 一致 | 官方 prompt 列表、阈值、anchor 帧都在 `configs/preprocess/masks.yaml` 里，未改 |
-| ② 关键帧翻译（FLUX.2-klein 9B + LoRA，30 步/3.5/seed 2024） | ✅ 一致 | 官方 LoRA，超参为默认值 |
-| ③ 视频合成（LTX-2.5 + in-context LoRA，骨架流条件，8+3 步） | ⚠️ 跑通但输出全黑 | 权重齐全、代码可跑，但 22B 在 46 GB 单卡上只能 CPU offload，latent 全 NaN；见 §7 |
-| ④ 动作标注（DA-V2-L + flow-matching 头）与手腕修正 | ❌ 缺失（权重 + 依赖） | 需 ③ 的输出，另需 NVIDIA GR00T 的动作头 |
-| 双目输入 | —（不适用） | 官方支持单目（`views: mono`），LIBERO-Ego 是单目，未伪造双目 |
+| ① 手部重建（HaWoR） | ✅ 一致 | 官方权重；3 条 episode 全部跑通 |
+| ① 关键帧选择 / 骨架重定向 / SAM3 掩码 | ✅ 一致 | 官方阈值与 prompt 未改 |
+| ② 关键帧翻译（FLUX.2-klein 9B + LoRA） | ✅ 一致 | 9 张关键帧；官方超参 |
+| ③ 视频合成（LTX-2.5 + IC-LoRA + distilled LoRA） | ✅ **3/3 跑通** | 1024×576、20 fps、8+3 步；三条视频见 `outputs/robotryon/rgb_only/<ep>/video/` |
+| ④ 动作标注（DA-V2-L + IDM） | ❌ 不可用（embodiment 不匹配） | 见下 |
+| 双目输入 | —（不适用） | 官方支持单目（`views: mono`），LIBERO-Ego 是单目 |
 
-**与论文的已知差异（不是 bug，是数据/资产差异）**：
-1. **目标机器人不是 GR1**：论文的 GR1T1+Fourier 手 44 自由度、双臂、带腿；我们用 Shadow Hand 单右手 22 自由度。
-   直接后果是骨架尺度、手型、参考图都不同，生成出来的机器人外观不可与论文图直接比较。
-2. **相机内参是通用假设**（fx=fy=500），不是数据集标定值 —— 论文假设有标定过的相机。
-3. **没有生成视频**，所以论文里"视频级一致性/动作可执行性"的结论无法在本轮验证；只能验证到关键帧一级。
+### 8.3 Stage ④ 为什么不能直接用于 Shadow Hand（实测）
+
+- `IDM.from_pretrained(...)` **可以正常加载**（628.0 M 参数），**不需要安装 NVIDIA GR00T**：
+  `robotryon/idm/model.py` 的 `_legacy_config` / `_legacy_state_dict` 把旧 `gr00t.*` 权重键转成本地实现。
+  v1 报告"需要 GR00T"是错的。
+- 但 `idm/experiment_cfg/metadata.json` 只声明了 **3 个 embodiment**：
+  `openarm_rh56f1`、`rby1_wujihand2`、`gr1_fourier`。`label_actions.py` 直接从
+  `metadata[embodiment]["statistics"]["action"]` 取归一化统计量，并用 `embodiment_id` 选
+  per-embodiment 的 action encoder/decoder 行。
+- **Shadow Hand 不在其中**。硬要用只能伪造统计量或 embodiment_id，这被明确禁止，
+  而且得到的动作没有物理意义。要合法跑 stage ④，必须换成官方三种 embodiment 之一，
+  即再准备该机器人的 URDF + 17 关键点 embodiment YAML，并把 stage ②③ 用它的参考图重跑一遍
+  —— 这是本窗口之外的工程量。
 
 ## 9. 局限（冻结时的真实状态）
 
-1. **stage ① 与 ② 完整跑通并产出可用结果**；stage ③ 流程跑通但输出全黑（22B 权重在 46 GB 单卡上只能 offload，latent 全 NaN，§7.3）；stage ④ 依赖 ③，未运行。**没有可用的机器人视频**。
+1. **stage ①②③ 三条 episode 全部产出可用结果**（3 条机器人视频，1024×576 / 20 fps / 无 NaN）；stage ④ 因 embodiment 不匹配无法运行（§8.3）。
 2. **target embodiment 换成 Shadow Hand（单右手）**，与论文的 GR1 不同：形态、自由度、参考图都不是作者的。
 3. **相机内参用通用假设**（fx=fy=500），不是数据集标定值；影响 retarget 尺度与 skeleton 投影。
-4. **基础模型**：FLUX 49.26 GB 与 LTX-2.5 精简子集 76.3 GB 均已完整下载并校验。
+4. **基础模型**：FLUX 与 LTX-2.5 精简子集均已按官方 LFS sha256 逐文件校验（`connectors` 曾损坏，已修复）。
 5. `action labeling` 需要 GR00T 动作头（未安装）与 ③ 的输出，两项都缺。
 6. 单目、20 fps、`is_one2three=True` 都是官方支持项，未做任何 prompt / 参数搜索。
 

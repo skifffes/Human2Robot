@@ -56,6 +56,11 @@ def collect():
             e["video"] = "episode_%s.mp4" % ep
         e["meta"] = jload(os.path.join(d, "episode", "meta.json"))
         e["kf"] = jload(os.path.join(d, "episode", "keyframes.json"))
+        for name, tag in (("video/video_ego_view.mp4", "robot"), ("compare_human_robot.mp4", "compare")):
+            src = os.path.join(d, name)
+            if os.path.exists(src):
+                shutil.copy2(src, os.path.join(MEDIA, "%s_%s.mp4" % (tag, ep)))
+                e[tag] = "%s_%s.mp4" % (tag, ep)
         sheet2 = os.path.join(d, "keyframe_sheet.jpg")
         if os.path.exists(sheet2):
             shutil.copy2(sheet2, os.path.join(MEDIA, "keyframe_sheet_%s.jpg" % ep))
@@ -94,6 +99,13 @@ def main() -> int:
         if e.get("video"):
             fig += ('<figure><video src="media/%s" controls loop playsinline></video>'
                     '<figcaption>stage ① 的 20 fps 输入片段</figcaption></figure>' % e["video"])
+        if e.get("robot"):
+            fig += ('<figure><video src="media/%s" controls loop playsinline></video>'
+                    '<figcaption>stage ③ 产出：RoboTryOn 生成的机器人视频（官方配置 1024×576/20 fps）'
+                    '</figcaption></figure>' % e["robot"])
+        if e.get("compare"):
+            fig += ('<figure><video src="media/%s" controls loop playsinline></video>'
+                    '<figcaption>左=人类原视频，右=生成的机器人视频</figcaption></figure>' % e["compare"])
         if e.get("kf_sheet"):
             fig += ('<figure><img src="media/%s"><figcaption>stage ② 结果：左=人类关键帧，'
                     '右=RoboTryOn 用官方 FLUX LoRA 翻译出的机器人关键帧</figcaption></figure>'
@@ -129,7 +141,7 @@ code{background:#1b2430;padding:1px 5px;border-radius:4px;font-size:12px}
  <span class="flag ok2">stage ① 预处理 %d/3 条跑通</span>
  <span class="flag ok2">官方权重全部校验</span>
  <span class="flag ok2">单目路线（官方支持）</span>
- <span class="flag bad2">stage ③ 跑通但输出全黑：22B 权重+10 GB adapter = 45.7 GB &gt; 一张 A40 的 44.34 GiB</span>
+ <span class="flag ok2">stage ③ 三条全部产出视频（根因＝connectors 权重损坏，已修复）</span>
 </div>
 
 <h2>1. 官方方法四阶段</h2>
@@ -164,11 +176,12 @@ RoboTryOn 目前只到 stage ②（机器人关键帧），尚未生成视频，
 <h2>5. 复现状态</h2>
 <div class="note">
 <b>已跑通</b>：stage ①（3/3）。<b>未运行</b>：stage ②（FLUX 49.26 GB 下载中）、
-stage ③（LTX-2.5：权重已从 162.45 GB 压到 76.3 GB 并全部下完，流程跑通——89 帧 1024×576、峰值 23.8 GB 显存、约 6 分钟），
-但 **transformer 35.4 GB + 官方两个 adapter 10.3 GB = 45.7 GB，已经超过 A40 可用的 44.34 GiB**：
-`pipe.to(cuda)`、跳过 prompt_enhancer、model CPU offload 全部 OOM，`device_map=balanced` 不支持，
-手工按层切 3 卡又会撞上 LTX 跨 block 共享的 RoPE 缓存。唯一放得下的 sequential CPU offload 路径上 latent 全 NaN，输出纯黑。
-需要 80 GB 级单卡。详见报告 §7）、stage ④（依赖 ③）。
+stage ③：**三条全部产出视频**（slot15 89 帧 / slot13 97 帧 / slot14 105 帧，1024×576、20 fps、逐帧无 NaN）。
+上一版全黑的原因不是显存、也不是 diffusers 版本，而是 **`connectors/diffusion_pytorch_model.safetensors` 下载时被并发写入损坏**
+（sha256 与官方 LFS OID 不符），换成官方文件后同一环境同一条命令直接出图。
+现在三种跑法（sequential offload / 3 卡按层切分 / 官方 diffusers 90b4e34 环境）**逐像素一致**。
+stage ④ 仍缺：IDM 只支持 openarm_rh56f1 / rby1_wujihand2 / gr1_fourier 三种 embodiment，
+Shadow Hand 不在其中，无法合法标注（详见报告 §8.2）。
 依赖侧已经查清并修好：<code>robotryon.video.pipeline</code>（LTX-2.5 路线）现在可以正常导入，
 之前失败是因为 <code>peft==0.17.1</code> 太旧（它从 transformers 导入 5.x 已移除的 <code>HybridCache</code>），
 换成 Demo Space 钉的 <code>peft==0.20.0</code> 即可。所以 stage ③ 的唯一阻塞是 **162.45 GB 的基础模型**，

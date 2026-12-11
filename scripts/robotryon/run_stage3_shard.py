@@ -41,34 +41,45 @@ def load_official():
 def shard_model(model, gpus: list[int], blocks_per_gpu: int | None = None):
     """Layer-wise model parallelism for the transformer blocks.
 
-    accelerate's ``dispatch_model`` wanted to move everything it could not match; this does the
-    placement explicitly instead: every block goes to its GPU, a pre-hook moves that block's input
-    tensors to the same GPU, so activations follow the weights. The surrounding modules
-    (proj_in/out, embeddings, adaln) stay on the first card.
+    Three details that a naive version gets wrong (all three were hit before):
+      * LTX passes the RoPE frequencies as ``tuple[Tensor, Tensor]``; moving only top-level
+        tensors leaves cos/sin on the first card and the block dies in ``apply_split``.
+        ``accelerate.utils.send_to_device`` recurses into tuple/list/dict, so use that.
+      * ``named_children()`` does not include parameters/buffers registered directly on the
+        transformer root; those must be moved explicitly.
+      * after the last block the video *and* audio hidden states go through norm/modulation
+        before ``proj_out``, so the last block's whole output has to come back to the first card.
     """
+    from accelerate.utils import send_to_device
+
     blocks = list(model.transformer_blocks)
     per = blocks_per_gpu or (len(blocks) + len(gpus) - 1) // len(gpus)
+    dev0 = torch.device("cuda:%d" % gpus[0])
 
     def to_dev(mod, args, kwargs, dev):
-        args = tuple(x.to(dev) if torch.is_tensor(x) else x for x in args)
-        kwargs = {k: (v.to(dev) if torch.is_tensor(v) else v) for k, v in kwargs.items()}
-        return args, kwargs
+        return send_to_device(args, dev), send_to_device(kwargs, dev)
 
-    # the 22B weights plus the 10 GB of adapters do not fit on one card even before activations,
-    # so nothing is staged through cuda:0: the non-block remainder goes to the first card and every
-    # block (with the adapters it carries) straight to its own card.
+    def return_to_primary(mod, args, output):
+        return send_to_device(output, dev0)
+
+    # everything that is not a sharded block lives on the first card
     for name, child in model.named_children():
         if name != "transformer_blocks":
-            child.to(torch.device("cuda:%d" % gpus[0]))
+            child.to(dev0)
+    for _, p in model.named_parameters(recurse=False):
+        p.data = p.data.to(dev0)
+    for _, b in model.named_buffers(recurse=False):
+        b.data = b.data.to(dev0)
+
     for i, b in enumerate(blocks):
         dev = torch.device("cuda:%d" % gpus[min(i // per, len(gpus) - 1)])
         b.to(dev)
         b.register_forward_pre_hook(functools.partial(to_dev, dev=dev), with_kwargs=True)
-    # the last block's output has to come back to the card that owns proj_out
-    back = torch.device("cuda:%d" % gpus[0])
-    model.proj_out.register_forward_pre_hook(functools.partial(to_dev, dev=back), with_kwargs=True)
+    blocks[-1].register_forward_hook(return_to_primary)
+    dist = {}
     for i, b in enumerate(blocks):
-        print("[shard] block %d -> %s" % (i, next(b.parameters()).device), flush=True) if i % 16 == 0 else None
+        dist[str(next(b.parameters()).device)] = dist.get(str(next(b.parameters()).device), 0) + 1
+    print("[shard] %d blocks over %s -> %s" % (len(blocks), gpus, dist), flush=True)
     return model
 
 
