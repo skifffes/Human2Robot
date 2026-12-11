@@ -9,6 +9,10 @@
 |---|---|
 | `media/stage1_slot{15,13,14}.jpg` | stage ① 产物可视化：红色=人类手臂/手掩码，绿色=物体掩码，黄线=重定向后的 17 关键点 |
 | `media/keyframe_sheet_slot{15,13,14}.jpg` | stage ② 结果：左=人类关键帧，右=官方 FLUX 模型生成的机器人关键帧 |
+| `media/quality_slot{15,13,14}.jpg` | stage ③ 结果：同一相对时刻的人类 / 机器人对照（4 行） |
+| `media/timeline_slot{15,13,14}.jpg` | 生成视频的时间轴（等间隔 6 帧），用于判断运动连续性 |
+| `media/compare_slot{15,13,14}.mp4` | 人机并排播放视频 |
+| `FREEZE_v2.md` | 最终冻结：代码 / 环境 / 配置 / 权重版本与校验 |
 | `media/reference_shadow_ego.png` | 目标机器人参考图（Shadow Hand，由 MJCF 渲染，白底） |
 | `logs/` | 关键运行日志（probe、三卡切分、官方环境复跑、权重重下、环境构建）与 `sha256.txt` 全集 |
 | `official_space/` | 官方 Demo 的 core.py / requirements.txt / 视频配置 / 钉死的 revision |
